@@ -1,12 +1,36 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { AvatarScene } from '../components/AvatarScene';
 import { ChatPanel, ChatMessage, avatarResponses } from '../components/ChatPanel';
 import { useSpeech } from '../hooks/useSpeech';
-import { Bot, RotateCcw } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { Bot } from 'lucide-react';
 
 const Index = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [conversationId, setConversationId] = useState<string | null>(null);
   const { speak, stop, isSpeaking, mouthOpenness } = useSpeech();
+
+  // Create or load conversation
+  useEffect(() => {
+    const initConversation = async () => {
+      const { data, error } = await supabase
+        .from('conversations')
+        .insert({})
+        .select('id')
+        .single();
+      if (data) setConversationId(data.id);
+    };
+    initConversation();
+  }, []);
+
+  const saveMessage = useCallback(async (role: 'user' | 'avatar', content: string) => {
+    if (!conversationId) return;
+    await supabase.from('chat_messages').insert({
+      conversation_id: conversationId,
+      role,
+      content,
+    });
+  }, [conversationId]);
 
   const handleSendMessage = useCallback((text: string) => {
     const userMsg: ChatMessage = {
@@ -17,6 +41,7 @@ const Index = () => {
     };
 
     setMessages(prev => [...prev, userMsg]);
+    saveMessage('user', text);
 
     // Simulate avatar response
     setTimeout(() => {
@@ -28,9 +53,10 @@ const Index = () => {
         timestamp: new Date(),
       };
       setMessages(prev => [...prev, avatarMsg]);
+      saveMessage('avatar', response);
       speak(response);
     }, 800);
-  }, [speak]);
+  }, [speak, saveMessage]);
 
   return (
     <div className="h-screen w-screen flex overflow-hidden bg-background">
@@ -40,7 +66,7 @@ const Index = () => {
         <div className="absolute top-0 left-0 right-0 z-10 px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center glow-primary">
-              <Bot className="w-4.5 h-4.5 text-primary" />
+              <Bot className="w-4 h-4 text-primary" />
             </div>
             <div>
               <h1 className="text-base font-semibold text-foreground text-glow">ARIA</h1>
