@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls, Environment } from '@react-three/drei';
+import { OrbitControls } from '@react-three/drei';
 import { AvatarHead } from './AvatarHead';
 import { Suspense } from 'react';
 
@@ -13,20 +13,26 @@ export const AvatarScene = ({ isSpeaking, mouthOpenness }: AvatarSceneProps) => 
     <div className="w-full h-full relative">
       <Canvas
         camera={{ position: [0, 0, 1.8], fov: 40 }}
-        gl={{ antialias: true, alpha: true }}
+        gl={{ antialias: true, alpha: true, toneMapping: 3 }}
         style={{ background: 'transparent' }}
       >
         <Suspense fallback={null}>
-          {/* Lighting */}
-          <ambientLight intensity={0.4} />
-          <directionalLight position={[2, 3, 4]} intensity={1} color="#ffffff" />
-          <directionalLight position={[-2, 1, 2]} intensity={0.4} color="#88ccff" />
-          <pointLight position={[0, -1, 3]} intensity={0.3} color="#00d4ff" />
+          {/* Key light — warm, from upper right */}
+          <directionalLight position={[2, 3, 4]} intensity={1.2} color="#fff5e6" />
+          {/* Fill light — cool, from left */}
+          <directionalLight position={[-3, 1, 2]} intensity={0.5} color="#b8d4e8" />
+          {/* Rim light — subtle backlight for depth */}
+          <directionalLight position={[0, 1, -3]} intensity={0.4} color="#c8d8ff" />
+          {/* Ambient — low to keep contrast */}
+          <ambientLight intensity={0.35} color="#e8e0f0" />
+          {/* Accent from below for dramatic feel */}
+          <pointLight position={[0, -1.5, 2]} intensity={0.2} color="#00d4ff" distance={5} />
+          {/* Top spot for hair sheen */}
           <spotLight
-            position={[0, 3, 2]}
-            angle={0.4}
-            penumbra={0.5}
-            intensity={0.6}
+            position={[0, 4, 2]}
+            angle={0.3}
+            penumbra={0.7}
+            intensity={0.5}
             color="#ffffff"
           />
 
