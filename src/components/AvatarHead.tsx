@@ -294,32 +294,36 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
         <mesh material={eyeWhiteMaterial} scale={[1, 0.75, 0.6]}>
           <sphereGeometry args={[0.058, 32, 32]} />
         </mesh>
-        <mesh position={[0, 0, 0.03]} material={irisMaterial}>
-          <sphereGeometry args={[0.032, 32, 32]} />
-        </mesh>
-        <mesh position={[0, 0, 0.045]} material={pupilMaterial}>
-          <sphereGeometry args={[0.016, 16, 16]} />
-        </mesh>
-        <mesh position={[0.01, 0.01, 0.055]}>
-          <sphereGeometry args={[0.006, 8, 8]} />
-          <meshBasicMaterial color="#ffffff" />
-        </mesh>
+        <group ref={leftIrisRef}>
+          <mesh position={[0, 0, 0.03]} material={irisMaterial}>
+            <sphereGeometry args={[0.032, 32, 32]} />
+          </mesh>
+          <mesh position={[0, 0, 0.045]} material={pupilMaterial}>
+            <sphereGeometry args={[0.016, 16, 16]} />
+          </mesh>
+          <mesh position={[0.01, 0.01, 0.055]}>
+            <sphereGeometry args={[0.006, 8, 8]} />
+            <meshBasicMaterial color="#ffffff" />
+          </mesh>
+        </group>
       </group>
 
       <group ref={rightEyeRef} position={[0.155, 0.08, 0.39]}>
         <mesh material={eyeWhiteMaterial} scale={[1, 0.75, 0.6]}>
           <sphereGeometry args={[0.058, 32, 32]} />
         </mesh>
-        <mesh position={[0, 0, 0.03]} material={irisMaterial}>
-          <sphereGeometry args={[0.032, 32, 32]} />
-        </mesh>
-        <mesh position={[0, 0, 0.045]} material={pupilMaterial}>
-          <sphereGeometry args={[0.016, 16, 16]} />
-        </mesh>
-        <mesh position={[0.01, 0.01, 0.055]}>
-          <sphereGeometry args={[0.006, 8, 8]} />
-          <meshBasicMaterial color="#ffffff" />
-        </mesh>
+        <group ref={rightIrisRef}>
+          <mesh position={[0, 0, 0.03]} material={irisMaterial}>
+            <sphereGeometry args={[0.032, 32, 32]} />
+          </mesh>
+          <mesh position={[0, 0, 0.045]} material={pupilMaterial}>
+            <sphereGeometry args={[0.016, 16, 16]} />
+          </mesh>
+          <mesh position={[0.01, 0.01, 0.055]}>
+            <sphereGeometry args={[0.006, 8, 8]} />
+            <meshBasicMaterial color="#ffffff" />
+          </mesh>
+        </group>
       </group>
 
       {/* ===== EYEBROWS ===== */}
