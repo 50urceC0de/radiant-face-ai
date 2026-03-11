@@ -13,6 +13,8 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
   const headRef = useRef<THREE.Group>(null);
   const leftEyeRef = useRef<THREE.Group>(null);
   const rightEyeRef = useRef<THREE.Group>(null);
+  const leftIrisRef = useRef<THREE.Group>(null);
+  const rightIrisRef = useRef<THREE.Group>(null);
   const mouthRef = useRef<THREE.Mesh>(null);
   const jawRef = useRef<THREE.Mesh>(null);
   const leftBrowRef = useRef<THREE.Mesh>(null);
@@ -26,6 +28,24 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
   const isBlinking = useRef(false);
   const blinkDuration = 0.15;
   const nextBlink = useRef(Math.random() * 3 + 2);
+
+  // Mouse tracking
+  const mouseTarget = useRef(new THREE.Vector2(0, 0));
+  const mouseCurrent = useRef(new THREE.Vector2(0, 0));
+  const { gl } = useThree();
+
+  // Listen for mouse/pointer events on the canvas
+  useMemo(() => {
+    const canvas = gl.domElement;
+    const handleMove = (e: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      // Normalize to -1..1
+      mouseTarget.current.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      mouseTarget.current.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    };
+    canvas.addEventListener('pointermove', handleMove);
+    return () => canvas.removeEventListener('pointermove', handleMove);
+  }, [gl]);
 
   // Smooth expression transition
   const currentExpr = useRef({
