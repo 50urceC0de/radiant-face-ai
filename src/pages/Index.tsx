@@ -10,6 +10,7 @@ const Index = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const { speak, stop, isSpeaking, mouthOpenness } = useSpeech();
+  const [expression, setExpression] = useState<Expression>('neutral');
 
   // Create or load conversation
   useEffect(() => {
