@@ -48,6 +48,8 @@ const Index = () => {
     // Simulate avatar response
     setTimeout(() => {
       const response = avatarResponses[Math.floor(Math.random() * avatarResponses.length)];
+      const detectedExpression = detectExpression(response);
+      setExpression(detectedExpression);
       const avatarMsg: ChatMessage = {
         id: crypto.randomUUID(),
         role: 'avatar',
@@ -57,6 +59,9 @@ const Index = () => {
       setMessages(prev => [...prev, avatarMsg]);
       saveMessage('avatar', response);
       speak(response);
+
+      // Return to neutral after speaking finishes (estimate ~100ms per char)
+      setTimeout(() => setExpression('neutral'), response.length * 100 + 1000);
     }, 800);
   }, [speak, saveMessage]);
 
