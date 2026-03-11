@@ -4,11 +4,13 @@ import { ChatPanel, ChatMessage, avatarResponses } from '../components/ChatPanel
 import { useSpeech } from '../hooks/useSpeech';
 import { supabase } from '@/integrations/supabase/client';
 import { Bot } from 'lucide-react';
+import { detectExpression, type Expression } from '@/lib/sentimentDetector';
 
 const Index = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const { speak, stop, isSpeaking, mouthOpenness } = useSpeech();
+  const [expression, setExpression] = useState<Expression>('neutral');
 
   // Create or load conversation
   useEffect(() => {
@@ -46,6 +48,8 @@ const Index = () => {
     // Simulate avatar response
     setTimeout(() => {
       const response = avatarResponses[Math.floor(Math.random() * avatarResponses.length)];
+      const detectedExpression = detectExpression(response);
+      setExpression(detectedExpression);
       const avatarMsg: ChatMessage = {
         id: crypto.randomUUID(),
         role: 'avatar',
@@ -55,6 +59,9 @@ const Index = () => {
       setMessages(prev => [...prev, avatarMsg]);
       saveMessage('avatar', response);
       speak(response);
+
+      // Return to neutral after speaking finishes (estimate ~100ms per char)
+      setTimeout(() => setExpression('neutral'), response.length * 100 + 1000);
     }, 800);
   }, [speak, saveMessage]);
 
@@ -79,7 +86,7 @@ const Index = () => {
 
         {/* 3D Scene */}
         <div className="flex-1">
-          <AvatarScene isSpeaking={isSpeaking} mouthOpenness={mouthOpenness} />
+          <AvatarScene isSpeaking={isSpeaking} mouthOpenness={mouthOpenness} expression={expression} />
         </div>
 
         {/* Bottom gradient */}

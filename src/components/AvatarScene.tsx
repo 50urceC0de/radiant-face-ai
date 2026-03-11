@@ -2,13 +2,15 @@ import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { AvatarHead } from './AvatarHead';
 import { Suspense } from 'react';
+import type { Expression } from '@/lib/sentimentDetector';
 
 interface AvatarSceneProps {
   isSpeaking: boolean;
   mouthOpenness: number;
+  expression?: Expression;
 }
 
-export const AvatarScene = ({ isSpeaking, mouthOpenness }: AvatarSceneProps) => {
+export const AvatarScene = ({ isSpeaking, mouthOpenness, expression = 'neutral' }: AvatarSceneProps) => {
   return (
     <div className="w-full h-full relative">
       <Canvas
@@ -36,7 +38,7 @@ export const AvatarScene = ({ isSpeaking, mouthOpenness }: AvatarSceneProps) => 
             color="#ffffff"
           />
 
-          <AvatarHead isSpeaking={isSpeaking} mouthOpenness={mouthOpenness} />
+          <AvatarHead isSpeaking={isSpeaking} mouthOpenness={mouthOpenness} expression={expression} />
 
           <OrbitControls
             enablePan={false}
