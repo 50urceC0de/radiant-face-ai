@@ -4,6 +4,7 @@ import { ChatPanel, ChatMessage, avatarResponses } from '../components/ChatPanel
 import { useSpeech } from '../hooks/useSpeech';
 import { supabase } from '@/integrations/supabase/client';
 import { Bot } from 'lucide-react';
+import { detectExpression, type Expression } from '@/lib/sentimentDetector';
 
 const Index = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
