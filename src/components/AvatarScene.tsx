@@ -10,7 +10,7 @@ interface AvatarSceneProps {
   expression?: Expression;
 }
 
-export const AvatarScene = ({ isSpeaking, mouthOpenness }: AvatarSceneProps) => {
+export const AvatarScene = ({ isSpeaking, mouthOpenness, expression = 'neutral' }: AvatarSceneProps) => {
   return (
     <div className="w-full h-full relative">
       <Canvas
