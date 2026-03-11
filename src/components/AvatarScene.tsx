@@ -38,7 +38,7 @@ export const AvatarScene = ({ isSpeaking, mouthOpenness, expression = 'neutral' 
             color="#ffffff"
           />
 
-          <AvatarHead isSpeaking={isSpeaking} mouthOpenness={mouthOpenness} />
+          <AvatarHead isSpeaking={isSpeaking} mouthOpenness={mouthOpenness} expression={expression} />
 
           <OrbitControls
             enablePan={false}
