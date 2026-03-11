@@ -28,7 +28,7 @@ const avatarResponses = [
   "Interesting! I'd love to dive deeper into that with you.",
 ];
 
-export const ChatPanel = ({ messages, onSendMessage, isSpeaking, onStopSpeaking }: ChatPanelProps) => {
+export const ChatPanel = ({ messages, onSendMessage, isSpeaking, onStopSpeaking, isLoading }: ChatPanelProps) => {
   const [input, setInput] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
 
