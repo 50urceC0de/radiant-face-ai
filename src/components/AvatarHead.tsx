@@ -1,5 +1,5 @@
 import { useRef, useMemo } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Expression } from '@/lib/sentimentDetector';
 
@@ -13,6 +13,8 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
   const headRef = useRef<THREE.Group>(null);
   const leftEyeRef = useRef<THREE.Group>(null);
   const rightEyeRef = useRef<THREE.Group>(null);
+  const leftIrisRef = useRef<THREE.Group>(null);
+  const rightIrisRef = useRef<THREE.Group>(null);
   const mouthRef = useRef<THREE.Mesh>(null);
   const jawRef = useRef<THREE.Mesh>(null);
   const leftBrowRef = useRef<THREE.Mesh>(null);
@@ -26,6 +28,24 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
   const isBlinking = useRef(false);
   const blinkDuration = 0.15;
   const nextBlink = useRef(Math.random() * 3 + 2);
+
+  // Mouse tracking
+  const mouseTarget = useRef(new THREE.Vector2(0, 0));
+  const mouseCurrent = useRef(new THREE.Vector2(0, 0));
+  const { gl } = useThree();
+
+  // Listen for mouse/pointer events on the canvas
+  useMemo(() => {
+    const canvas = gl.domElement;
+    const handleMove = (e: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      // Normalize to -1..1
+      mouseTarget.current.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      mouseTarget.current.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    };
+    canvas.addEventListener('pointermove', handleMove);
+    return () => canvas.removeEventListener('pointermove', handleMove);
+  }, [gl]);
 
   // Smooth expression transition
   const currentExpr = useRef({
@@ -110,6 +130,25 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
     ce.eyeWide = THREE.MathUtils.lerp(ce.eyeWide, target.eyeWide, lerp);
     ce.mouthWidth = THREE.MathUtils.lerp(ce.mouthWidth, target.mouthWidth, lerp);
 
+    // Smooth mouse tracking
+    const mc = mouseCurrent.current;
+    const mt = mouseTarget.current;
+    mc.x = THREE.MathUtils.lerp(mc.x, mt.x, delta * 4);
+    mc.y = THREE.MathUtils.lerp(mc.y, mt.y, delta * 4);
+
+    // Eye tracking — move iris/pupil groups
+    const maxEyeShift = 0.018;
+    const eyeX = mc.x * maxEyeShift;
+    const eyeY = mc.y * maxEyeShift * 0.6;
+    if (leftIrisRef.current) {
+      leftIrisRef.current.position.x = eyeX;
+      leftIrisRef.current.position.y = eyeY;
+    }
+    if (rightIrisRef.current) {
+      rightIrisRef.current.position.x = eyeX;
+      rightIrisRef.current.position.y = eyeY;
+    }
+
     // Blink
     blinkTimer.current += delta;
     if (!isBlinking.current && blinkTimer.current > nextBlink.current) {
@@ -130,7 +169,6 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
         if (rightEyeRef.current) rightEyeRef.current.scale.y = ce.eyeWide;
       }
     } else {
-      // Apply expression eye wideness
       if (leftEyeRef.current) leftEyeRef.current.scale.y = THREE.MathUtils.lerp(leftEyeRef.current.scale.y, ce.eyeWide, lerp);
       if (rightEyeRef.current) rightEyeRef.current.scale.y = THREE.MathUtils.lerp(rightEyeRef.current.scale.y, ce.eyeWide, lerp);
     }
@@ -138,7 +176,6 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
     // Mouth
     if (mouthRef.current) {
       const baseOpen = isSpeaking ? 0.3 + mouthOpenness * 0.7 : 0.05;
-      // Surprised = rounder mouth
       const surpriseOpen = expression === 'surprised' ? 0.4 : 0;
       const targetOpen = Math.max(baseOpen, surpriseOpen);
       mouthRef.current.scale.y = THREE.MathUtils.lerp(mouthRef.current.scale.y, targetOpen, delta * 12);
@@ -152,7 +189,7 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
       jawRef.current.position.y = THREE.MathUtils.lerp(jawRef.current.position.y, targetY, delta * 10);
     }
 
-    // Smile — move lip corners up/down
+    // Smile
     const smileY = ce.smileAmount * 0.012;
     const smileZ = ce.smileAmount * 0.005;
     if (leftCornerRef.current) {
@@ -164,26 +201,25 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
       rightCornerRef.current.position.z = THREE.MathUtils.lerp(rightCornerRef.current.position.z, 0.41 + smileZ, lerp);
     }
 
-    // Upper lip — slight smile curl
     if (upperLipRef.current) {
       const lipCurl = ce.smileAmount * 0.006;
       upperLipRef.current.position.y = THREE.MathUtils.lerp(upperLipRef.current.position.y, -0.145 + lipCurl, lerp);
     }
 
-    // Subtle idle head movement
+    // Subtle idle head movement + slight head follow toward mouse
     if (headRef.current) {
       const t = Date.now() * 0.001;
-      // Thinking: tilt head slightly
       const thinkTilt = expression === 'thinking' ? 0.06 : 0;
-      headRef.current.rotation.y = Math.sin(t * 0.5) * 0.04;
-      headRef.current.rotation.x = Math.sin(t * 0.3) * 0.015;
+      const headFollowX = mc.x * 0.08;
+      const headFollowY = mc.y * 0.04;
+      headRef.current.rotation.y = THREE.MathUtils.lerp(headRef.current.rotation.y, Math.sin(t * 0.5) * 0.04 + headFollowX, lerp);
+      headRef.current.rotation.x = THREE.MathUtils.lerp(headRef.current.rotation.x, Math.sin(t * 0.3) * 0.015 - headFollowY, lerp);
       headRef.current.rotation.z = THREE.MathUtils.lerp(headRef.current.rotation.z, Math.sin(t * 0.7) * 0.008 + thinkTilt, lerp);
     }
 
-    // Brow movement — expression + speaking
+    // Brows
     const baseBrowY = 0.24 + ce.browHeight;
     const speakBrow = isSpeaking ? Math.sin(Date.now() * 0.003) * 0.012 : 0;
-    // Asymmetric brows for thinking/concerned
     const leftAngle = 0.1 + ce.browAngle;
     const rightAngle = -0.12 - ce.browAngle * 0.5;
     if (leftBrowRef.current) {
@@ -258,32 +294,36 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
         <mesh material={eyeWhiteMaterial} scale={[1, 0.75, 0.6]}>
           <sphereGeometry args={[0.058, 32, 32]} />
         </mesh>
-        <mesh position={[0, 0, 0.03]} material={irisMaterial}>
-          <sphereGeometry args={[0.032, 32, 32]} />
-        </mesh>
-        <mesh position={[0, 0, 0.045]} material={pupilMaterial}>
-          <sphereGeometry args={[0.016, 16, 16]} />
-        </mesh>
-        <mesh position={[0.01, 0.01, 0.055]}>
-          <sphereGeometry args={[0.006, 8, 8]} />
-          <meshBasicMaterial color="#ffffff" />
-        </mesh>
+        <group ref={leftIrisRef}>
+          <mesh position={[0, 0, 0.03]} material={irisMaterial}>
+            <sphereGeometry args={[0.032, 32, 32]} />
+          </mesh>
+          <mesh position={[0, 0, 0.045]} material={pupilMaterial}>
+            <sphereGeometry args={[0.016, 16, 16]} />
+          </mesh>
+          <mesh position={[0.01, 0.01, 0.055]}>
+            <sphereGeometry args={[0.006, 8, 8]} />
+            <meshBasicMaterial color="#ffffff" />
+          </mesh>
+        </group>
       </group>
 
       <group ref={rightEyeRef} position={[0.155, 0.08, 0.39]}>
         <mesh material={eyeWhiteMaterial} scale={[1, 0.75, 0.6]}>
           <sphereGeometry args={[0.058, 32, 32]} />
         </mesh>
-        <mesh position={[0, 0, 0.03]} material={irisMaterial}>
-          <sphereGeometry args={[0.032, 32, 32]} />
-        </mesh>
-        <mesh position={[0, 0, 0.045]} material={pupilMaterial}>
-          <sphereGeometry args={[0.016, 16, 16]} />
-        </mesh>
-        <mesh position={[0.01, 0.01, 0.055]}>
-          <sphereGeometry args={[0.006, 8, 8]} />
-          <meshBasicMaterial color="#ffffff" />
-        </mesh>
+        <group ref={rightIrisRef}>
+          <mesh position={[0, 0, 0.03]} material={irisMaterial}>
+            <sphereGeometry args={[0.032, 32, 32]} />
+          </mesh>
+          <mesh position={[0, 0, 0.045]} material={pupilMaterial}>
+            <sphereGeometry args={[0.016, 16, 16]} />
+          </mesh>
+          <mesh position={[0.01, 0.01, 0.055]}>
+            <sphereGeometry args={[0.006, 8, 8]} />
+            <meshBasicMaterial color="#ffffff" />
+          </mesh>
+        </group>
       </group>
 
       {/* ===== EYEBROWS ===== */}
