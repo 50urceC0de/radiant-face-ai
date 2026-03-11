@@ -86,7 +86,7 @@ const Index = () => {
 
         {/* 3D Scene */}
         <div className="flex-1">
-          <AvatarScene isSpeaking={isSpeaking} mouthOpenness={mouthOpenness} />
+          <AvatarScene isSpeaking={isSpeaking} mouthOpenness={mouthOpenness} expression={expression} />
         </div>
 
         {/* Bottom gradient */}
