@@ -130,6 +130,25 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
     ce.eyeWide = THREE.MathUtils.lerp(ce.eyeWide, target.eyeWide, lerp);
     ce.mouthWidth = THREE.MathUtils.lerp(ce.mouthWidth, target.mouthWidth, lerp);
 
+    // Smooth mouse tracking
+    const mc = mouseCurrent.current;
+    const mt = mouseTarget.current;
+    mc.x = THREE.MathUtils.lerp(mc.x, mt.x, delta * 4);
+    mc.y = THREE.MathUtils.lerp(mc.y, mt.y, delta * 4);
+
+    // Eye tracking — move iris/pupil groups
+    const maxEyeShift = 0.018;
+    const eyeX = mc.x * maxEyeShift;
+    const eyeY = mc.y * maxEyeShift * 0.6;
+    if (leftIrisRef.current) {
+      leftIrisRef.current.position.x = eyeX;
+      leftIrisRef.current.position.y = eyeY;
+    }
+    if (rightIrisRef.current) {
+      rightIrisRef.current.position.x = eyeX;
+      rightIrisRef.current.position.y = eyeY;
+    }
+
     // Blink
     blinkTimer.current += delta;
     if (!isBlinking.current && blinkTimer.current > nextBlink.current) {
@@ -150,7 +169,6 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
         if (rightEyeRef.current) rightEyeRef.current.scale.y = ce.eyeWide;
       }
     } else {
-      // Apply expression eye wideness
       if (leftEyeRef.current) leftEyeRef.current.scale.y = THREE.MathUtils.lerp(leftEyeRef.current.scale.y, ce.eyeWide, lerp);
       if (rightEyeRef.current) rightEyeRef.current.scale.y = THREE.MathUtils.lerp(rightEyeRef.current.scale.y, ce.eyeWide, lerp);
     }
@@ -158,7 +176,6 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
     // Mouth
     if (mouthRef.current) {
       const baseOpen = isSpeaking ? 0.3 + mouthOpenness * 0.7 : 0.05;
-      // Surprised = rounder mouth
       const surpriseOpen = expression === 'surprised' ? 0.4 : 0;
       const targetOpen = Math.max(baseOpen, surpriseOpen);
       mouthRef.current.scale.y = THREE.MathUtils.lerp(mouthRef.current.scale.y, targetOpen, delta * 12);
@@ -172,7 +189,7 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
       jawRef.current.position.y = THREE.MathUtils.lerp(jawRef.current.position.y, targetY, delta * 10);
     }
 
-    // Smile — move lip corners up/down
+    // Smile
     const smileY = ce.smileAmount * 0.012;
     const smileZ = ce.smileAmount * 0.005;
     if (leftCornerRef.current) {
@@ -184,26 +201,25 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
       rightCornerRef.current.position.z = THREE.MathUtils.lerp(rightCornerRef.current.position.z, 0.41 + smileZ, lerp);
     }
 
-    // Upper lip — slight smile curl
     if (upperLipRef.current) {
       const lipCurl = ce.smileAmount * 0.006;
       upperLipRef.current.position.y = THREE.MathUtils.lerp(upperLipRef.current.position.y, -0.145 + lipCurl, lerp);
     }
 
-    // Subtle idle head movement
+    // Subtle idle head movement + slight head follow toward mouse
     if (headRef.current) {
       const t = Date.now() * 0.001;
-      // Thinking: tilt head slightly
       const thinkTilt = expression === 'thinking' ? 0.06 : 0;
-      headRef.current.rotation.y = Math.sin(t * 0.5) * 0.04;
-      headRef.current.rotation.x = Math.sin(t * 0.3) * 0.015;
+      const headFollowX = mc.x * 0.08;
+      const headFollowY = mc.y * 0.04;
+      headRef.current.rotation.y = THREE.MathUtils.lerp(headRef.current.rotation.y, Math.sin(t * 0.5) * 0.04 + headFollowX, lerp);
+      headRef.current.rotation.x = THREE.MathUtils.lerp(headRef.current.rotation.x, Math.sin(t * 0.3) * 0.015 - headFollowY, lerp);
       headRef.current.rotation.z = THREE.MathUtils.lerp(headRef.current.rotation.z, Math.sin(t * 0.7) * 0.008 + thinkTilt, lerp);
     }
 
-    // Brow movement — expression + speaking
+    // Brows
     const baseBrowY = 0.24 + ce.browHeight;
     const speakBrow = isSpeaking ? Math.sin(Date.now() * 0.003) * 0.012 : 0;
-    // Asymmetric brows for thinking/concerned
     const leftAngle = 0.1 + ce.browAngle;
     const rightAngle = -0.12 - ce.browAngle * 0.5;
     if (leftBrowRef.current) {
