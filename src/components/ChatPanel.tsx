@@ -132,7 +132,7 @@ export const ChatPanel = ({ messages, onSendMessage, isSpeaking, onStopSpeaking,
           />
           <button
             onClick={handleSend}
-            disabled={!input.trim()}
+            disabled={!input.trim() || isLoading}
             className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground disabled:opacity-30 hover:opacity-90 transition-opacity"
           >
             <Send className="w-3.5 h-3.5" />
