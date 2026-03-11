@@ -14,6 +14,7 @@ interface ChatPanelProps {
   onSendMessage: (text: string) => void;
   isSpeaking: boolean;
   onStopSpeaking: () => void;
+  isLoading?: boolean;
 }
 
 const avatarResponses = [
