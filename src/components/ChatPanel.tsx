@@ -14,6 +14,7 @@ interface ChatPanelProps {
   onSendMessage: (text: string) => void;
   isSpeaking: boolean;
   onStopSpeaking: () => void;
+  isLoading?: boolean;
 }
 
 const avatarResponses = [
@@ -27,7 +28,7 @@ const avatarResponses = [
   "Interesting! I'd love to dive deeper into that with you.",
 ];
 
-export const ChatPanel = ({ messages, onSendMessage, isSpeaking, onStopSpeaking }: ChatPanelProps) => {
+export const ChatPanel = ({ messages, onSendMessage, isSpeaking, onStopSpeaking, isLoading }: ChatPanelProps) => {
   const [input, setInput] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -131,7 +132,7 @@ export const ChatPanel = ({ messages, onSendMessage, isSpeaking, onStopSpeaking 
           />
           <button
             onClick={handleSend}
-            disabled={!input.trim()}
+            disabled={!input.trim() || isLoading}
             className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground disabled:opacity-30 hover:opacity-90 transition-opacity"
           >
             <Send className="w-3.5 h-3.5" />
