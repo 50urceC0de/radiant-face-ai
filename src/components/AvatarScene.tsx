@@ -14,7 +14,7 @@ export const AvatarScene = ({ isSpeaking, mouthOpenness, expression = 'neutral' 
   return (
     <div className="w-full h-full relative">
       <Canvas
-        camera={{ position: [0, 0, 1.8], fov: 40 }}
+        camera={{ position: [0, 0.5, 3], fov: 35 }}
         gl={{ antialias: true, alpha: true, toneMapping: 3 }}
         style={{ background: 'transparent' }}
       >
