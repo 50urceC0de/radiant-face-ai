@@ -10,6 +10,29 @@ interface AvatarHeadProps {
   expression?: Expression;
 }
 
+// Texture mapping: material name keyword -> texture files
+const TEXTURE_MAP: Record<string, { map?: string; normalMap?: string; roughnessMap?: string }> = {
+  body: {
+    map: '/textures/body_basecolor-2.png',
+    normalMap: '/textures/body_normal.png',
+    roughnessMap: '/textures/body_roughness.png',
+  },
+  eye: {
+    map: '/textures/Eye_BaseColor.png',
+  },
+  hair: {
+    map: '/textures/hair_basecolor.png',
+  },
+  jean: {
+    map: '/textures/jean_basecolor.png',
+    normalMap: '/textures/jean_normal.png',
+  },
+  shirt: {
+    map: '/textures/shirt_basecolor.png',
+    normalMap: '/textures/shirt_normal.png',
+  },
+};
+
 export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }: AvatarHeadProps) => {
   const groupRef = useRef<THREE.Group>(null);
   const mixerRef = useRef<THREE.AnimationMixer | null>(null);
@@ -32,7 +55,7 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
     return () => canvas.removeEventListener('pointermove', handleMove);
   }, [gl]);
 
-  // Setup model
+  // Setup model and apply textures
   useEffect(() => {
     if (!fbx) return;
 
@@ -44,21 +67,61 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
     box.getCenter(center);
 
     const maxDim = Math.max(size.x, size.y, size.z);
-    const scale = 2 / maxDim; // fit in ~2 units
+    const scale = 2 / maxDim;
     fbx.scale.setScalar(scale);
     fbx.position.set(-center.x * scale, -center.y * scale + (size.y * scale * 0.1), -center.z * scale);
 
-    // Setup materials
+    const textureLoader = new THREE.TextureLoader();
+
+    // Helper to find which texture set matches a material name
+    const findTextureSet = (matName: string) => {
+      const lower = matName.toLowerCase();
+      for (const [key, textures] of Object.entries(TEXTURE_MAP)) {
+        if (lower.includes(key)) return textures;
+      }
+      return null;
+    };
+
+    // Apply textures to materials
+    const applyTextures = (mat: THREE.Material) => {
+      const texSet = findTextureSet(mat.name);
+      if (!texSet) return;
+
+      // Convert to MeshStandardMaterial for PBR
+      const stdMat = mat as THREE.MeshStandardMaterial;
+
+      if (texSet.map) {
+        const tex = textureLoader.load(texSet.map);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.flipY = false;
+        stdMat.map = tex;
+      }
+
+      if (texSet.normalMap) {
+        const nTex = textureLoader.load(texSet.normalMap);
+        nTex.flipY = false;
+        stdMat.normalMap = nTex;
+        stdMat.normalScale = new THREE.Vector2(1, 1);
+      }
+
+      if (texSet.roughnessMap) {
+        const rTex = textureLoader.load(texSet.roughnessMap);
+        rTex.flipY = false;
+        stdMat.roughnessMap = rTex;
+      }
+
+      stdMat.side = THREE.DoubleSide;
+      stdMat.needsUpdate = true;
+    };
+
     fbx.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         const mesh = child as THREE.Mesh;
         if (mesh.material) {
           if (Array.isArray(mesh.material)) {
-            mesh.material.forEach(mat => {
-              mat.side = THREE.DoubleSide;
-            });
+            mesh.material.forEach(mat => applyTextures(mat));
           } else {
-            mesh.material.side = THREE.DoubleSide;
+            applyTextures(mesh.material);
           }
         }
         mesh.castShadow = true;
@@ -91,18 +154,15 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
   }), []);
 
   useFrame((_, delta) => {
-    // Update animation mixer
     if (mixerRef.current) {
       mixerRef.current.update(delta);
     }
 
-    // Smooth mouse
     const mc = mouseCurrent.current;
     const mt = mouseTarget.current;
     mc.x = THREE.MathUtils.lerp(mc.x, mt.x, delta * 4);
     mc.y = THREE.MathUtils.lerp(mc.y, mt.y, delta * 4);
 
-    // Expression lerp
     const target = expressionTargets[expression];
     const lerp = delta * 5;
     const ce = currentExpr.current;
@@ -110,7 +170,6 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
     ce.headTiltY = THREE.MathUtils.lerp(ce.headTiltY, target.headTiltY, lerp);
     ce.headTiltZ = THREE.MathUtils.lerp(ce.headTiltZ, target.headTiltZ, lerp);
 
-    // Head movement: idle + mouse follow + expression
     if (groupRef.current) {
       const t = Date.now() * 0.001;
       const headFollowX = mc.x * 0.12;
@@ -132,7 +191,6 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
         lerp
       );
 
-      // Subtle breathing
       const breathe = Math.sin(t * 1.2) * 0.003;
       groupRef.current.position.y = THREE.MathUtils.lerp(
         groupRef.current.position.y,
