@@ -14,7 +14,7 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
   const groupRef = useRef<THREE.Group>(null);
   const mixerRef = useRef<THREE.AnimationMixer | null>(null);
 
-  const fbx = useLoader(FBXLoader, '/models/sexy_girl.fbx');
+  const fbx = useLoader(FBXLoader, '/models/sexy_girl.fbx') as THREE.Group;
 
   // Mouse tracking
   const mouseTarget = useRef(new THREE.Vector2(0, 0));
