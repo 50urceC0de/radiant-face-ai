@@ -24,14 +24,14 @@ export const AvatarScene = ({ isSpeaking, mouthOpenness, expression = 'neutral' 
 
   const animationOptions = [
     { label: 'None', value: 'none' },
-    { label: 'Block With Rifle', value: '/animation/Block%20With%20Rifle.fbx.glb' },
-    { label: 'Body Block', value: '/animation/Body%20Block.fbx.glb' },
-    { label: 'Catwalk Idle To Twist R', value: '/animation/Catwalk%20Idle%20To%20Twist%20R.fbx.glb' },
-    { label: 'Catwalk Walk Forward HighKnees', value: '/animation/Catwalk%20Walk%20Forward%20HighKnees.fbx.glb' },
-    { label: 'Center Block', value: '/animation/Center%20Block.fbx.glb' },
-    { label: 'Climbing To Top', value: '/animation/Climbing%20To%20Top.fbx.glb' },
-    { label: 'Dancing', value: '/animation/Dancing.fbx.glb' },
-    { label: 'Dismissing Gesture', value: '/animation/Dismissing%20Gesture.fbx.glb' },
+    { label: 'Block With Rifle', value: '/animation/Block With Rifle.glb' },
+    { label: 'Body Block', value: '/animation/Body Block.glb' },
+    { label: 'Catwalk Idle To Twist R', value: '/animation/Catwalk Idle To Twist R.fbx.glb' },
+    { label: 'Catwalk Walk Forward HighKnees', value: '/animation/Catwalk Walk Forward HighKnees.fbx.glb' },
+    { label: 'Center Block', value: '/animation/Center Block.fbx.glb' },
+    { label: 'Climbing To Top', value: '/animation/Climbing To Top.fbx.glb' },
+    { label: 'Dancing', value: '/animation/Dancing.glb' },
+    { label: 'Dismissing Gesture', value: '/animation/Dismissing Gesture.fbx.glb' },
   ];
   const [animationFile, setAnimationFile] = useState(animationOptions[0].value);
 

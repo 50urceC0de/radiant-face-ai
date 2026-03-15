@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTF, GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { TGALoader } from 'three/examples/jsm/loaders/TGALoader.js';
+import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 import type { Expression } from '@/lib/sentimentDetector';
 
 interface AvatarHeadProps {
@@ -46,11 +47,20 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral', 
   // Load GLB when animationUrl changes
   useEffect(() => {
     if (animationUrl && animationUrl !== 'none') {
+      console.log('Loading animation:', animationUrl);
       const loader = new GLTFLoader();
       loader.load(animationUrl, (loadedGltf) => {
+        console.log('GLTF loaded successfully:', loadedGltf);
+        console.log('Animations found:', loadedGltf.animations.length);
         setGltf(loadedGltf);
+      }, (progress) => {
+        console.log('Loading progress:', progress);
+      }, (error) => {
+        console.error('GLTF load error', error);
+        setGltf(null);
       });
     } else {
+      console.log('No animation selected');
       setGltf(null);
     }
   }, [animationUrl]);
@@ -197,10 +207,113 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral', 
         }
       });
     } else {
-      // For GLB, set shadows
+      // For GLB, apply custom textures and set shadows
+      const textureLoader = new THREE.TextureLoader();
+      const tgaLoader = new TGALoader();
+
+      // Helper to find which texture set matches a material name
+      const findTextureSet = (matName: string) => {
+        const lower = matName.toLowerCase();
+        for (const [key, textures] of Object.entries(TEXTURE_MAP)) {
+          if (lower.includes(key)) return textures;
+        }
+        return null;
+      };
+
       model.traverse((child) => {
         if ((child as THREE.Mesh).isMesh) {
           const mesh = child as THREE.Mesh;
+          if (mesh.material) {
+            if (Array.isArray(mesh.material)) {
+              mesh.material.forEach((mat) => {
+                if (mat instanceof THREE.MeshStandardMaterial) {
+                  const texSet = findTextureSet(mat.name);
+                  if (texSet) {
+                    const lower = mat.name.toLowerCase();
+                    const isBody = lower.includes('body');
+                    const texFlipY = isBody ? true : false;
+
+                    if (texSet.map) {
+                      const loader = texSet.map.toLowerCase().endsWith('.tga') ? tgaLoader : textureLoader;
+                      const tex = loader.load(texSet.map);
+                      tex.colorSpace = THREE.SRGBColorSpace;
+                      tex.flipY = texFlipY;
+                      tex.minFilter = THREE.LinearMipmapLinearFilter;
+                      tex.magFilter = THREE.LinearFilter;
+                      tex.anisotropy = 16;
+                      mat.map = tex;
+                      mat.color.set(0xffffff);
+                    }
+
+                    if (texSet.normalMap) {
+                      const nTex = textureLoader.load(texSet.normalMap);
+                      nTex.flipY = texFlipY;
+                      nTex.minFilter = THREE.LinearMipmapLinearFilter;
+                      nTex.magFilter = THREE.LinearFilter;
+                      nTex.anisotropy = 16;
+                      mat.normalMap = nTex;
+                      mat.normalScale = new THREE.Vector2(0.8, 0.8);
+                    }
+
+                    if (texSet.roughnessMap) {
+                      const rTex = textureLoader.load(texSet.roughnessMap);
+                      rTex.flipY = texFlipY;
+                      rTex.minFilter = THREE.LinearMipmapLinearFilter;
+                      rTex.magFilter = THREE.LinearFilter;
+                      rTex.anisotropy = 16;
+                      mat.roughnessMap = rTex;
+                    }
+
+                    mat.metalness = 0.0;
+                    mat.roughness = 0.7;
+                  }
+                }
+              });
+            } else {
+              if (mesh.material instanceof THREE.MeshStandardMaterial) {
+                const texSet = findTextureSet(mesh.material.name);
+                if (texSet) {
+                  const lower = mesh.material.name.toLowerCase();
+                  const isBody = lower.includes('body');
+                  const texFlipY = isBody ? true : false;
+
+                  if (texSet.map) {
+                    const loader = texSet.map.toLowerCase().endsWith('.tga') ? tgaLoader : textureLoader;
+                    const tex = loader.load(texSet.map);
+                    tex.colorSpace = THREE.SRGBColorSpace;
+                    tex.flipY = texFlipY;
+                    tex.minFilter = THREE.LinearMipmapLinearFilter;
+                    tex.magFilter = THREE.LinearFilter;
+                    tex.anisotropy = 16;
+                    mesh.material.map = tex;
+                    mesh.material.color.set(0xffffff);
+                  }
+
+                  if (texSet.normalMap) {
+                    const nTex = textureLoader.load(texSet.normalMap);
+                    nTex.flipY = texFlipY;
+                    nTex.minFilter = THREE.LinearMipmapLinearFilter;
+                    nTex.magFilter = THREE.LinearFilter;
+                    nTex.anisotropy = 16;
+                    mesh.material.normalMap = nTex;
+                    mesh.material.normalScale = new THREE.Vector2(0.8, 0.8);
+                  }
+
+                  if (texSet.roughnessMap) {
+                    const rTex = textureLoader.load(texSet.roughnessMap);
+                    rTex.flipY = texFlipY;
+                    rTex.minFilter = THREE.LinearMipmapLinearFilter;
+                    rTex.magFilter = THREE.LinearFilter;
+                    rTex.anisotropy = 16;
+                    mesh.material.roughnessMap = rTex;
+                  }
+
+                  mesh.material.metalness = 0.0;
+                  mesh.material.roughness = 0.7;
+                }
+              }
+            }
+          }
           mesh.castShadow = true;
           mesh.receiveShadow = true;
         }
