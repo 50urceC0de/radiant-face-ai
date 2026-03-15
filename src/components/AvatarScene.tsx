@@ -14,27 +14,25 @@ export const AvatarScene = ({ isSpeaking, mouthOpenness, expression = 'neutral' 
   return (
     <div className="w-full h-full relative">
       <Canvas
-        camera={{ position: [0, 0.5, 3], fov: 35 }}
-        gl={{ antialias: true, alpha: true, toneMapping: 3 }}
+        camera={{ position: [0, 0, 3], fov: 35 }}
+        gl={{ antialias: true, alpha: true, toneMapping: 0 }}
         style={{ background: 'transparent' }}
       >
         <Suspense fallback={null}>
           {/* Key light — warm, from upper right */}
-          <directionalLight position={[2, 3, 4]} intensity={1.2} color="#fff5e6" />
+          <directionalLight position={[2, 3, 4]} intensity={0.6} color="#fff5e6" />
           {/* Fill light — cool, from left */}
-          <directionalLight position={[-3, 1, 2]} intensity={0.5} color="#b8d4e8" />
+          <directionalLight position={[-3, 1, 2]} intensity={0.3} color="#b8d4e8" />
           {/* Rim light — subtle backlight for depth */}
-          <directionalLight position={[0, 1, -3]} intensity={0.4} color="#c8d8ff" />
+          <directionalLight position={[0, 1, -3]} intensity={0.2} color="#c8d8ff" />
           {/* Ambient — low to keep contrast */}
-          <ambientLight intensity={0.35} color="#e8e0f0" />
-          {/* Accent from below for dramatic feel */}
-          <pointLight position={[0, -1.5, 2]} intensity={0.2} color="#00d4ff" distance={5} />
+          <ambientLight intensity={0.25} />
           {/* Top spot for hair sheen */}
           <spotLight
             position={[0, 4, 2]}
             angle={0.3}
             penumbra={0.7}
-            intensity={0.5}
+            intensity={0.3}
             color="#ffffff"
           />
 

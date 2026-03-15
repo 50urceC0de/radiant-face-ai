@@ -69,7 +69,8 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
     const maxDim = Math.max(size.x, size.y, size.z);
     const scale = 2 / maxDim;
     fbx.scale.setScalar(scale);
-    fbx.position.set(-center.x * scale, -center.y * scale + (size.y * scale * 0.1), -center.z * scale);
+    // Center model and push it down so it's visible in frame
+    fbx.position.set(-center.x * scale, -center.y * scale - (size.y * scale * 0.05), -center.z * scale);
 
     const textureLoader = new THREE.TextureLoader();
 
@@ -85,10 +86,19 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
     // Apply textures to materials
     const applyTextures = (mat: THREE.Material) => {
       const texSet = findTextureSet(mat.name);
-      if (!texSet) return;
-
+      
       // Convert to MeshStandardMaterial for PBR
       const stdMat = mat as THREE.MeshStandardMaterial;
+      
+      // Ensure all materials have reasonable defaults
+      stdMat.side = THREE.DoubleSide;
+      stdMat.metalness = 0.0;
+      stdMat.roughness = 0.7;
+
+      if (!texSet) {
+        stdMat.needsUpdate = true;
+        return;
+      }
 
       if (texSet.map) {
         const tex = textureLoader.load(texSet.map);
@@ -110,7 +120,6 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
         stdMat.roughnessMap = rTex;
       }
 
-      stdMat.side = THREE.DoubleSide;
       stdMat.needsUpdate = true;
     };
 
@@ -119,8 +128,10 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
         const mesh = child as THREE.Mesh;
         if (mesh.material) {
           if (Array.isArray(mesh.material)) {
+            console.log('Materials:', mesh.material.map(m => m.name));
             mesh.material.forEach(mat => applyTextures(mat));
           } else {
+            console.log('Material:', mesh.material.name);
             applyTextures(mesh.material);
           }
         }
