@@ -83,44 +83,48 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
       return null;
     };
 
-    // Apply textures to materials
-    const applyTextures = (mat: THREE.Material) => {
+    // Apply textures to materials — replace with real MeshStandardMaterial
+    const applyTextures = (mesh: THREE.Mesh, mat: THREE.Material, index?: number) => {
       const texSet = findTextureSet(mat.name);
       
-      // Convert to MeshStandardMaterial for PBR
-      const stdMat = mat as THREE.MeshStandardMaterial;
-      
-      // Ensure all materials have reasonable defaults
-      stdMat.side = THREE.DoubleSide;
-      stdMat.metalness = 0.0;
-      stdMat.roughness = 0.7;
+      // Create a proper MeshStandardMaterial to replace the FBX default (Phong)
+      const newMat = new THREE.MeshStandardMaterial({
+        side: THREE.DoubleSide,
+        metalness: 0.0,
+        roughness: 0.6,
+        color: new THREE.Color(0.8, 0.8, 0.8),
+      });
+      newMat.name = mat.name;
 
-      if (!texSet) {
-        stdMat.needsUpdate = true;
-        return;
+      if (texSet) {
+        if (texSet.map) {
+          const tex = textureLoader.load(texSet.map);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.flipY = false;
+          newMat.map = tex;
+          newMat.color.set(0xffffff); // Let texture define color
+        }
+
+        if (texSet.normalMap) {
+          const nTex = textureLoader.load(texSet.normalMap);
+          nTex.flipY = false;
+          newMat.normalMap = nTex;
+          newMat.normalScale = new THREE.Vector2(1, 1);
+        }
+
+        if (texSet.roughnessMap) {
+          const rTex = textureLoader.load(texSet.roughnessMap);
+          rTex.flipY = false;
+          newMat.roughnessMap = rTex;
+        }
       }
 
-      if (texSet.map) {
-        const tex = textureLoader.load(texSet.map);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.flipY = false;
-        stdMat.map = tex;
+      // Replace the material on the mesh
+      if (Array.isArray(mesh.material) && index !== undefined) {
+        mesh.material[index] = newMat;
+      } else {
+        mesh.material = newMat;
       }
-
-      if (texSet.normalMap) {
-        const nTex = textureLoader.load(texSet.normalMap);
-        nTex.flipY = false;
-        stdMat.normalMap = nTex;
-        stdMat.normalScale = new THREE.Vector2(1, 1);
-      }
-
-      if (texSet.roughnessMap) {
-        const rTex = textureLoader.load(texSet.roughnessMap);
-        rTex.flipY = false;
-        stdMat.roughnessMap = rTex;
-      }
-
-      stdMat.needsUpdate = true;
     };
 
     fbx.traverse((child) => {
@@ -129,10 +133,10 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
         if (mesh.material) {
           if (Array.isArray(mesh.material)) {
             console.log('Materials:', mesh.material.map(m => m.name));
-            mesh.material.forEach(mat => applyTextures(mat));
+            mesh.material.forEach((mat, i) => applyTextures(mesh, mat, i));
           } else {
             console.log('Material:', mesh.material.name);
-            applyTextures(mesh.material);
+            applyTextures(mesh, mesh.material);
           }
         }
         mesh.castShadow = true;

@@ -19,22 +19,12 @@ export const AvatarScene = ({ isSpeaking, mouthOpenness, expression = 'neutral' 
         style={{ background: 'transparent' }}
       >
         <Suspense fallback={null}>
-          {/* Key light — warm, from upper right */}
-          <directionalLight position={[2, 3, 4]} intensity={0.6} color="#fff5e6" />
-          {/* Fill light — cool, from left */}
-          <directionalLight position={[-3, 1, 2]} intensity={0.3} color="#b8d4e8" />
-          {/* Rim light — subtle backlight for depth */}
-          <directionalLight position={[0, 1, -3]} intensity={0.2} color="#c8d8ff" />
-          {/* Ambient — low to keep contrast */}
-          <ambientLight intensity={0.25} />
-          {/* Top spot for hair sheen */}
-          <spotLight
-            position={[0, 4, 2]}
-            angle={0.3}
-            penumbra={0.7}
-            intensity={0.3}
-            color="#ffffff"
-          />
+          {/* Key light */}
+          <directionalLight position={[2, 3, 4]} intensity={0.4} color="#fff5e6" />
+          {/* Fill light */}
+          <directionalLight position={[-3, 1, 2]} intensity={0.2} color="#ccdde8" />
+          {/* Ambient */}
+          <ambientLight intensity={0.15} />
 
           <AvatarHead isSpeaking={isSpeaking} mouthOpenness={mouthOpenness} expression={expression} />
 
