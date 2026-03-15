@@ -1,13 +1,16 @@
-import { useRef, useEffect, useMemo } from 'react';
+import { useRef, useEffect, useMemo, useState } from 'react';
 import { useFrame, useThree, useLoader } from '@react-three/fiber';
 import * as THREE from 'three';
-import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
+import { GLTF, GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
+import { TGALoader } from 'three/examples/jsm/loaders/TGALoader.js';
 import type { Expression } from '@/lib/sentimentDetector';
 
 interface AvatarHeadProps {
   isSpeaking: boolean;
   mouthOpenness: number;
   expression?: Expression;
+  animationUrl?: string;
 }
 
 // Texture mapping: material name keyword -> texture files
@@ -17,8 +20,8 @@ const TEXTURE_MAP: Record<string, { map?: string; normalMap?: string; roughnessM
     normalMap: '/textures/body_normal.png',
     roughnessMap: '/textures/body_roughness.png',
   },
-  eye: {
-    map: '/textures/Eye_BaseColor.png',
+  eyes: {
+    map: '/textures/Eye_BaseColor.tga',
   },
   hair: {
     map: '/textures/hair_basecolor.png',
@@ -33,11 +36,24 @@ const TEXTURE_MAP: Record<string, { map?: string; normalMap?: string; roughnessM
   },
 };
 
-export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }: AvatarHeadProps) => {
+export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral', animationUrl }: AvatarHeadProps) => {
   const groupRef = useRef<THREE.Group>(null);
   const mixerRef = useRef<THREE.AnimationMixer | null>(null);
+  const [gltf, setGltf] = useState<GLTF | null>(null);
 
-  const fbx = useLoader(FBXLoader, '/models/sexy_girl.fbx') as THREE.Group;
+  const obj = useLoader(OBJLoader, '/models/sexy_girl_4.0_.obj') as THREE.Group;
+
+  // Load GLB when animationUrl changes
+  useEffect(() => {
+    if (animationUrl && animationUrl !== 'none') {
+      const loader = new GLTFLoader();
+      loader.load(animationUrl, (loadedGltf) => {
+        setGltf(loadedGltf);
+      });
+    } else {
+      setGltf(null);
+    }
+  }, [animationUrl]);
 
   // Mouse tracking
   const mouseTarget = useRef(new THREE.Vector2(0, 0));
@@ -55,12 +71,32 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
     return () => canvas.removeEventListener('pointermove', handleMove);
   }, [gl]);
 
+  // Load selected animation GLB (if any)
+  useEffect(() => {
+    if (!animationUrl) {
+      setGltf(null);
+      return;
+    }
+
+    const loader = new GLTFLoader();
+    loader.load(
+      animationUrl,
+      (g) => setGltf(g),
+      undefined,
+      () => {
+        console.warn('Failed to load animation', animationUrl);
+        setGltf(null);
+      },
+    );
+  }, [animationUrl]);
+
   // Setup model and apply textures
   useEffect(() => {
-    if (!fbx) return;
+    const model = gltf ? gltf.scene : obj;
+    if (!model) return;
 
     // Auto-scale and center the model
-    const box = new THREE.Box3().setFromObject(fbx);
+    const box = new THREE.Box3().setFromObject(model);
     const size = new THREE.Vector3();
     const center = new THREE.Vector3();
     box.getSize(size);
@@ -68,90 +104,138 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
 
     const maxDim = Math.max(size.x, size.y, size.z);
     const scale = 2 / maxDim;
-    fbx.scale.setScalar(scale);
+    model.scale.setScalar(scale);
     // Center model and push it down so it's visible in frame
-    fbx.position.set(-center.x * scale, -center.y * scale - (size.y * scale * 0.05), -center.z * scale);
+    model.position.set(-center.x * scale, -center.y * scale - (size.y * scale * 0.05), -center.z * scale);
 
-    const textureLoader = new THREE.TextureLoader();
+    if (!gltf) {
+      // Apply textures only for OBJ
+      const textureLoader = new THREE.TextureLoader();
+      const tgaLoader = new TGALoader();
 
-    // Helper to find which texture set matches a material name
-    const findTextureSet = (matName: string) => {
-      const lower = matName.toLowerCase();
-      for (const [key, textures] of Object.entries(TEXTURE_MAP)) {
-        if (lower.includes(key)) return textures;
-      }
-      return null;
-    };
-
-    // Apply textures to materials — replace with real MeshStandardMaterial
-    const applyTextures = (mesh: THREE.Mesh, mat: THREE.Material, index?: number) => {
-      const texSet = findTextureSet(mat.name);
-      
-      // Create a proper MeshStandardMaterial to replace the FBX default (Phong)
-      const newMat = new THREE.MeshStandardMaterial({
-        side: THREE.DoubleSide,
-        metalness: 0.0,
-        roughness: 0.6,
-        color: new THREE.Color(0.8, 0.8, 0.8),
-      });
-      newMat.name = mat.name;
-
-      if (texSet) {
-        if (texSet.map) {
-          const tex = textureLoader.load(texSet.map);
-          tex.colorSpace = THREE.SRGBColorSpace;
-          tex.flipY = false;
-          newMat.map = tex;
-          newMat.color.set(0xffffff); // Let texture define color
+      // Helper to find which texture set matches a material name
+      const findTextureSet = (matName: string) => {
+        const lower = matName.toLowerCase();
+        for (const [key, textures] of Object.entries(TEXTURE_MAP)) {
+          if (lower.includes(key)) return textures;
         }
+        return null;
+      };
 
-        if (texSet.normalMap) {
-          const nTex = textureLoader.load(texSet.normalMap);
-          nTex.flipY = false;
-          newMat.normalMap = nTex;
-          newMat.normalScale = new THREE.Vector2(1, 1);
-        }
+      // Apply textures to materials — replace with real MeshStandardMaterial
+      const applyTextures = (mesh: THREE.Mesh, mat: THREE.Material, index?: number) => {
+        const texSet = findTextureSet(mat.name);
+        
+        // Create a proper MeshStandardMaterial to replace the OBJ default
+        const newMat = new THREE.MeshStandardMaterial({
+          side: THREE.DoubleSide,
+          metalness: 0.0,
+          roughness: 0.7,
+          color: new THREE.Color(0.9, 0.9, 0.9),
+        });
+        newMat.name = mat.name;
 
-        if (texSet.roughnessMap) {
-          const rTex = textureLoader.load(texSet.roughnessMap);
-          rTex.flipY = false;
-          newMat.roughnessMap = rTex;
-        }
-      }
+        if (texSet) {
+          const lower = mat.name.toLowerCase();
+          const isBody = lower.includes('body');
+          const texFlipY = isBody ? true : false;
 
-      // Replace the material on the mesh
-      if (Array.isArray(mesh.material) && index !== undefined) {
-        mesh.material[index] = newMat;
-      } else {
-        mesh.material = newMat;
-      }
-    };
+          if (texSet.map) {
+            const loader = texSet.map.toLowerCase().endsWith('.tga') ? tgaLoader : textureLoader;
+            const tex = loader.load(texSet.map);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.flipY = texFlipY;
+            tex.minFilter = THREE.LinearMipmapLinearFilter;
+            tex.magFilter = THREE.LinearFilter;
+            tex.anisotropy = 16;
+            newMat.map = tex;
+            newMat.color.set(0xffffff); // Let texture define color
+          }
 
-    fbx.traverse((child) => {
-      if ((child as THREE.Mesh).isMesh) {
-        const mesh = child as THREE.Mesh;
-        if (mesh.material) {
-          if (Array.isArray(mesh.material)) {
-            console.log('Materials:', mesh.material.map(m => m.name));
-            mesh.material.forEach((mat, i) => applyTextures(mesh, mat, i));
-          } else {
-            console.log('Material:', mesh.material.name);
-            applyTextures(mesh, mesh.material);
+          if (texSet.normalMap) {
+            const nTex = textureLoader.load(texSet.normalMap);
+            nTex.flipY = texFlipY;
+            nTex.minFilter = THREE.LinearMipmapLinearFilter;
+            nTex.magFilter = THREE.LinearFilter;
+            nTex.anisotropy = 16;
+            newMat.normalMap = nTex;
+            newMat.normalScale = new THREE.Vector2(0.8, 0.8);
+          }
+
+          if (texSet.roughnessMap) {
+            const rTex = textureLoader.load(texSet.roughnessMap);
+            rTex.flipY = texFlipY;
+            rTex.minFilter = THREE.LinearMipmapLinearFilter;
+            rTex.magFilter = THREE.LinearFilter;
+            rTex.anisotropy = 16;
+            newMat.roughnessMap = rTex;
           }
         }
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-      }
-    });
+
+        // Replace the material on the mesh
+        if (Array.isArray(mesh.material) && index !== undefined) {
+          mesh.material[index] = newMat;
+        } else {
+          mesh.material = newMat;
+        }
+      };
+
+      model.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh) {
+          const mesh = child as THREE.Mesh;
+          if (mesh.material) {
+            if (Array.isArray(mesh.material)) {
+              console.log('Materials:', mesh.material.map(m => m.name));
+              mesh.material.forEach((mat, i) => applyTextures(mesh, mat, i));
+            } else {
+              console.log('Material:', mesh.material.name);
+              applyTextures(mesh, mesh.material);
+            }
+          }
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+        }
+      });
+    } else {
+      // For GLB, set shadows
+      model.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh) {
+          const mesh = child as THREE.Mesh;
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+        }
+      });
+    }
 
     // Setup animation mixer if model has animations
-    if (fbx.animations && fbx.animations.length > 0) {
-      const mixer = new THREE.AnimationMixer(fbx);
+    if (gltf && gltf.animations && gltf.animations.length > 0) {
+      const mixer = new THREE.AnimationMixer(model);
       mixerRef.current = mixer;
-      const action = mixer.clipAction(fbx.animations[0]);
+      const action = mixer.clipAction(gltf.animations[0]);
+      action.loop = THREE.LoopRepeat;
       action.play();
+    } else {
+      mixerRef.current = null;
     }
-  }, [fbx]);
+  }, [obj, gltf]);
+
+  // Setup animation mixer whenever GLTF changes
+  useEffect(() => {
+    if (!gltf || !gltf.animations || gltf.animations.length === 0) {
+      mixerRef.current = null;
+      return;
+    }
+
+    const mixer = new THREE.AnimationMixer(gltf.scene);
+    mixerRef.current = mixer;
+    const action = mixer.clipAction(gltf.animations[0]);
+    action.play();
+
+    return () => {
+      action.stop();
+      mixer.stopAllAction();
+    };
+  }, [gltf]);
 
   // Smooth expression state
   const currentExpr = useRef({
@@ -217,7 +301,7 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
 
   return (
     <group ref={groupRef}>
-      <primitive object={fbx} />
+      {gltf ? <primitive object={gltf.scene} /> : <primitive object={obj} /> }
     </group>
   );
 };
