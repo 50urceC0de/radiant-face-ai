@@ -69,7 +69,8 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
     const maxDim = Math.max(size.x, size.y, size.z);
     const scale = 2 / maxDim;
     fbx.scale.setScalar(scale);
-    fbx.position.set(-center.x * scale, -center.y * scale + (size.y * scale * 0.1), -center.z * scale);
+    // Center model and push it down so it's visible in frame
+    fbx.position.set(-center.x * scale, -center.y * scale - (size.y * scale * 0.05), -center.z * scale);
 
     const textureLoader = new THREE.TextureLoader();
 
