@@ -128,8 +128,10 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
         const mesh = child as THREE.Mesh;
         if (mesh.material) {
           if (Array.isArray(mesh.material)) {
+            console.log('Materials:', mesh.material.map(m => m.name));
             mesh.material.forEach(mat => applyTextures(mat));
           } else {
+            console.log('Material:', mesh.material.name);
             applyTextures(mesh.material);
           }
         }
