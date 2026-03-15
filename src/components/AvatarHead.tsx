@@ -86,10 +86,19 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
     // Apply textures to materials
     const applyTextures = (mat: THREE.Material) => {
       const texSet = findTextureSet(mat.name);
-      if (!texSet) return;
-
+      
       // Convert to MeshStandardMaterial for PBR
       const stdMat = mat as THREE.MeshStandardMaterial;
+      
+      // Ensure all materials have reasonable defaults
+      stdMat.side = THREE.DoubleSide;
+      stdMat.metalness = 0.0;
+      stdMat.roughness = 0.7;
+
+      if (!texSet) {
+        stdMat.needsUpdate = true;
+        return;
+      }
 
       if (texSet.map) {
         const tex = textureLoader.load(texSet.map);
@@ -111,7 +120,6 @@ export const AvatarHead = ({ isSpeaking, mouthOpenness, expression = 'neutral' }
         stdMat.roughnessMap = rTex;
       }
 
-      stdMat.side = THREE.DoubleSide;
       stdMat.needsUpdate = true;
     };
 
