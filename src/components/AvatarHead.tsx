@@ -13,7 +13,7 @@ interface AvatarHeadProps {
   showCloth?: boolean;
 }
 
-// ─── Morph target indices (match GLB build order) ─────────────────────────────
+// ─── Morph target indices ─────────────────────────────────────────────────────
 const BODY_MORPH = {
   jawOpen:        0,
   eyeBlink_L:     1,
@@ -47,7 +47,7 @@ const EXPR_MORPHS: Record<string, Partial<Record<keyof typeof BODY_MORPH, number
   concerned: { browDown_L: 0.55,   browDown_R: 0.55,    browInnerUp: 0.45, mouthFrown_L: 0.35, mouthFrown_R: 0.35 },
 };
 
-// ─── EXACT same texture system as the working OBJ version ────────────────────
+// ─── Texture system (identical to working OBJ version) ───────────────────────
 type TexDef     = { map?: string; normalMap?: string; roughnessMap?: string };
 type QualityMap = Record<string, TexDef>;
 
@@ -91,7 +91,7 @@ const buildMaterial = (textureKey: string, quality: 'low' | 'high'): THREE.MeshS
   if (materialCache.has(cacheKey)) return materialCache.get(cacheKey)!;
   const map   = quality === 'high' ? TEXTURE_MAP_HIGH : TEXTURE_MAP_LOW;
   const def   = map[textureKey];
-  const flipY = textureKey === 'body'; // body=true, all others=false — matches OBJ exactly
+  const flipY = textureKey === 'body';
   const mat   = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, metalness: 0.0, roughness: 0.7, name: `${textureKey}_${quality}` });
   if (def?.map)          { mat.map = loadTexture(def.map, flipY); mat.color.set(0xffffff); } else { mat.color.set(0xe8e8e8); }
   if (def?.normalMap)    { mat.normalMap = loadTexture(def.normalMap, flipY); mat.normalScale = new THREE.Vector2(0.8, 0.8); }
@@ -100,7 +100,6 @@ const buildMaterial = (textureKey: string, quality: 'low' | 'high'): THREE.MeshS
   return mat;
 };
 
-// Same resolveTextureKey as OBJ version — works by mesh name
 const resolveTextureKey = (matName: string, meshName: string): string => {
   const c = `${matName} ${meshName}`.toLowerCase();
   if (c.includes('eye'))                                                return 'eyes';
@@ -190,8 +189,12 @@ export const AvatarHead = ({
   const groupRef  = useRef<THREE.Group>(null);
   const mixerRef  = useRef<THREE.AnimationMixer | null>(null);
   const baseReady = useRef(false);
+
+  // baseScene = morph GLB (no animation)
+  // animScene = animation GLB (replaces baseScene while active)
+  // Only ONE is visible at a time — animScene takes priority
   const [baseScene, setBaseScene] = useState<THREE.Group | null>(null);
-  const [animGltf, setAnimGltf]   = useState<{ scene: THREE.Group; animations: THREE.AnimationClip[] } | null>(null);
+  const [animScene, setAnimScene] = useState<THREE.Group | null>(null);
 
   const bodyMeshRef = useRef<THREE.Mesh | null>(null);
   const eyesMeshRef = useRef<THREE.Mesh | null>(null);
@@ -201,7 +204,7 @@ export const AvatarHead = ({
   const blinkTarget = useRef(0);
   const jawSmooth   = useRef(0);
 
-  // Load base GLB (geometry + morph targets, no embedded textures)
+  // ── Load base morph GLB once ──
   useEffect(() => {
     if (baseReady.current) return;
     baseReady.current = true;
@@ -209,32 +212,24 @@ export const AvatarHead = ({
     new GLTFLoader().load('/models/sexy_girl_with_morphs.glb', (gltf) => {
       const scene = gltf.scene;
       fitModel(scene);
-
-      // Apply textures exactly like the OBJ version did
       applyQuality(scene, 'low');
       setClothVisibility(scene, showCloth);
 
-      // Grab mesh refs for morph target control
       scene.traverse((child) => {
         const mesh = child as THREE.Mesh;
         if (!mesh.isMesh) return;
         if (mesh.name === 'body') {
           bodyMeshRef.current = mesh;
-          // Ensure influences array exists
           if (!mesh.morphTargetInfluences) mesh.morphTargetInfluences = new Array(15).fill(0);
-          console.log('[AvatarHead] body mesh found, morphTargetInfluences:', mesh.morphTargetInfluences?.length);
         }
         if (mesh.name === 'eyes') {
           eyesMeshRef.current = mesh;
           if (!mesh.morphTargetInfluences) mesh.morphTargetInfluences = new Array(4).fill(0);
-          console.log('[AvatarHead] eyes mesh found, morphTargetInfluences:', mesh.morphTargetInfluences?.length);
         }
       });
 
       setBaseScene(scene);
-
-      // Silently upgrade to high-res
-      upgradeToHighQuality(scene, () => console.log('[AvatarHead] → high-res textures'));
+      upgradeToHighQuality(scene, () => console.log('[AvatarHead] base → high-res'));
     }, undefined, (err) => console.error('[AvatarHead] Base GLB error:', err));
   }, []);
 
@@ -242,18 +237,39 @@ export const AvatarHead = ({
     if (baseScene) setClothVisibility(baseScene, showCloth);
   }, [baseScene, showCloth]);
 
-  // Animation overlay
+  // ── Load animation GLB — replaces base scene while active ──
   useEffect(() => {
+    // Stop any running animation
     if (mixerRef.current) { mixerRef.current.stopAllAction(); mixerRef.current = null; }
-    if (!animationUrl || animationUrl === 'none') { setAnimGltf(null); return; }
+
+    const noAnim = !animationUrl || animationUrl === 'none';
+
+    if (noAnim) {
+      // No animation → clear animScene, base scene takes over
+      setAnimScene(null);
+      return;
+    }
 
     let cancelled = false;
     new GLTFLoader().load(animationUrl, (loaded) => {
       if (cancelled) return;
+
       fitModel(loaded.scene);
       applyQuality(loaded.scene, 'low');
       setClothVisibility(loaded.scene, showCloth);
-      setAnimGltf({ scene: loaded.scene, animations: loaded.animations });
+
+      // Start animation mixer on the loaded scene
+      if (loaded.animations?.length) {
+        const mixer  = new THREE.AnimationMixer(loaded.scene);
+        mixerRef.current = mixer;
+        const action = mixer.clipAction(loaded.animations[0]);
+        action.loop = THREE.LoopRepeat;
+        action.play();
+      }
+
+      // Swap in the anim scene — base scene becomes invisible via JSX
+      setAnimScene(loaded.scene);
+
       upgradeToHighQuality(loaded.scene, () => {
         if (cancelled) return;
         loaded.scene.traverse((child) => {
@@ -271,19 +287,8 @@ export const AvatarHead = ({
   }, [animationUrl]);
 
   useEffect(() => {
-    if (animGltf) setClothVisibility(animGltf.scene, showCloth);
-  }, [animGltf, showCloth]);
-
-  useEffect(() => {
-    if (mixerRef.current) { mixerRef.current.stopAllAction(); mixerRef.current = null; }
-    if (!animGltf?.animations?.length) return;
-    const target = animGltf.scene;
-    const mixer  = new THREE.AnimationMixer(target);
-    mixerRef.current = mixer;
-    const action = mixer.clipAction(animGltf.animations[0]);
-    action.loop = THREE.LoopRepeat; action.play();
-    return () => { action.stop(); mixer.stopAllAction(); };
-  }, [animGltf]);
+    if (animScene) setClothVisibility(animScene, showCloth);
+  }, [animScene, showCloth]);
 
   // Mouse tracking
   const mouseTarget  = useRef(new THREE.Vector2(0, 0));
@@ -332,6 +337,7 @@ export const AvatarHead = ({
       groupRef.current.position.y = THREE.MathUtils.lerp(groupRef.current.position.y, Math.sin(t * 1.2) * 0.003, lerp);
     }
 
+    // Morph targets only apply to the base morph GLB (not to animation GLBs)
     const bmi = bodyMeshRef.current?.morphTargetInfluences;
     const emi = eyesMeshRef.current?.morphTargetInfluences;
     if (!bmi || !emi) return;
@@ -362,17 +368,21 @@ export const AvatarHead = ({
     bmi[BODY_MORPH.eyeBlink_L] = Math.max(bmi[BODY_MORPH.eyeBlink_L] ?? 0, blinkValue.current);
     bmi[BODY_MORPH.eyeBlink_R] = Math.max(bmi[BODY_MORPH.eyeBlink_R] ?? 0, blinkValue.current);
 
-    // ── Eye gaze via morph targets ──
+    // ── Eye gaze ──
     emi[EYE_MORPH.eyeLookLeft]  = THREE.MathUtils.lerp(emi[EYE_MORPH.eyeLookLeft]  ?? 0, mc.x > 0 ?  mc.x : 0, delta * 8);
     emi[EYE_MORPH.eyeLookRight] = THREE.MathUtils.lerp(emi[EYE_MORPH.eyeLookRight] ?? 0, mc.x < 0 ? -mc.x : 0, delta * 8);
     emi[EYE_MORPH.eyeLookUp]    = THREE.MathUtils.lerp(emi[EYE_MORPH.eyeLookUp]    ?? 0, mc.y > 0 ?  mc.y : 0, delta * 8);
     emi[EYE_MORPH.eyeLookDown]  = THREE.MathUtils.lerp(emi[EYE_MORPH.eyeLookDown]  ?? 0, mc.y < 0 ? -mc.y : 0, delta * 8);
   });
 
+  // ── Render: ONLY ONE scene at a time ──
+  // animScene takes priority — when active, baseScene is not rendered at all
   return (
     <group ref={groupRef}>
-      {baseScene && <primitive object={baseScene} />}
-      {animGltf  && <primitive object={animGltf.scene} />}
+      {animScene
+        ? <primitive object={animScene} />
+        : baseScene && <primitive object={baseScene} />
+      }
     </group>
   );
 };
