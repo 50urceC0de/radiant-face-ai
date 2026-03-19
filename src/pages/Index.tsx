@@ -40,12 +40,40 @@ const Index = () => {
 
   useEffect(() => {
     const initConversation = async () => {
-      const { data } = await supabase
+      // Try to load the most recent conversation with its messages
+      const { data: existingConv } = await supabase
         .from('conversations')
-        .insert({})
         .select('id')
+        .order('created_at', { ascending: false })
+        .limit(1)
         .single();
-      if (data) setConversationId(data.id);
+
+      if (existingConv) {
+        setConversationId(existingConv.id);
+        // Load existing messages
+        const { data: existingMessages } = await supabase
+          .from('chat_messages')
+          .select('*')
+          .eq('conversation_id', existingConv.id)
+          .order('created_at', { ascending: true });
+
+        if (existingMessages && existingMessages.length > 0) {
+          const loaded: ChatMessage[] = existingMessages.map(m => ({
+            id: m.id,
+            role: m.role as 'user' | 'avatar',
+            content: m.content,
+            timestamp: new Date(m.created_at),
+          }));
+          setMessages(loaded);
+        }
+      } else {
+        const { data } = await supabase
+          .from('conversations')
+          .insert({})
+          .select('id')
+          .single();
+        if (data) setConversationId(data.id);
+      }
     };
     initConversation();
   }, []);
