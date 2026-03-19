@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { AvatarHead } from './AvatarHead';
-import { Suspense, useState } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import type { Expression } from '@/lib/sentimentDetector';
 import { Slider } from '@/components/ui/slider';
 import { Label } from '@/components/ui/label';
@@ -13,15 +13,17 @@ interface AvatarSceneProps {
   isSpeaking: boolean;
   mouthOpenness: number;
   expression?: Expression;
+  autoAnimationUrl?: string;
 }
 
-export const AvatarScene = ({ isSpeaking, mouthOpenness, expression = 'neutral' }: AvatarSceneProps) => {
+export const AvatarScene = ({ isSpeaking, mouthOpenness, expression = 'neutral', autoAnimationUrl }: AvatarSceneProps) => {
   const [keyIntensity, setKeyIntensity]     = useState(0.79);
   const [fillIntensity, setFillIntensity]   = useState(0.4);
   const [rimIntensity, setRimIntensity]     = useState(0.59);
   const [ambientIntensity, setAmbientIntensity] = useState(0.56);
   const [exposure, setExposure]             = useState(1.79);
   const [showCloth, setShowCloth]           = useState(true);
+  const [manualOverride, setManualOverride] = useState(false);
 
   const animationOptions = [
     { label: 'None',                          value: 'none' },
@@ -35,6 +37,23 @@ export const AvatarScene = ({ isSpeaking, mouthOpenness, expression = 'neutral' 
     { label: 'Dismissing Gesture',            value: '/animation/Dismissing Gesture.glb' },
   ];
   const [animationFile, setAnimationFile] = useState(animationOptions[0].value);
+
+  // Auto-animation from conversation context (unless manually overridden)
+  useEffect(() => {
+    if (!manualOverride && autoAnimationUrl) {
+      setAnimationFile(autoAnimationUrl);
+    }
+  }, [autoAnimationUrl, manualOverride]);
+
+  const handleManualAnimChange = (val: string) => {
+    setManualOverride(true);
+    setAnimationFile(val);
+    // Reset manual override after 30 seconds so auto-detection resumes
+    setTimeout(() => setManualOverride(false), 30_000);
+  };
+
+  // Determine the current animation label for display
+  const currentAnimLabel = animationOptions.find(o => o.value === animationFile)?.label ?? 'Auto';
 
   return (
     <div className="w-full h-full relative">
@@ -75,6 +94,13 @@ export const AvatarScene = ({ isSpeaking, mouthOpenness, expression = 'neutral' 
         </Suspense>
       </Canvas>
 
+      {/* Auto-animation indicator */}
+      {!manualOverride && autoAnimationUrl && autoAnimationUrl !== 'none' && (
+        <div className="absolute top-10 right-4 bg-primary/20 backdrop-blur-sm rounded-lg px-3 py-1.5 text-xs text-primary font-mono">
+          🎬 {currentAnimLabel}
+        </div>
+      )}
+
       {/* Controls panel */}
       <div className="absolute top-10 left-4 bg-black/50 backdrop-blur-sm rounded-lg p-4 space-y-3 min-w-[200px]">
 
@@ -100,10 +126,12 @@ export const AvatarScene = ({ isSpeaking, mouthOpenness, expression = 'neutral' 
           </div>
         ))}
 
-        {/* Animation select */}
+        {/* Animation select (manual override) */}
         <div>
-          <Label className="text-white text-sm">Animation</Label>
-          <Select value={animationFile} onValueChange={setAnimationFile}>
+          <Label className="text-white text-sm">
+            Animation {manualOverride ? '(Manual)' : '(Auto)'}
+          </Label>
+          <Select value={animationFile} onValueChange={handleManualAnimChange}>
             <SelectTrigger className="mt-1">
               <SelectValue placeholder="None" />
             </SelectTrigger>
