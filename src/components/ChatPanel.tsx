@@ -32,6 +32,22 @@ const avatarResponses = [
 export const ChatPanel = ({ messages, onSendMessage, isSpeaking, onStopSpeaking, isLoading }: ChatPanelProps) => {
   const [input, setInput] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
+  const { isListening, transcript, startListening, stopListening } = useSpeechRecognition();
+
+  // Update input when transcript changes
+  useEffect(() => {
+    if (transcript) {
+      setInput(transcript);
+    }
+  }, [transcript]);
+
+  // Auto-send when listening stops and we have a transcript
+  useEffect(() => {
+    if (!isListening && transcript.trim()) {
+      onSendMessage(transcript.trim());
+      setInput('');
+    }
+  }, [isListening, transcript, onSendMessage]);
 
   useEffect(() => {
     if (scrollRef.current) {
