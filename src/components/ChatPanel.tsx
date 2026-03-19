@@ -136,15 +136,34 @@ export const ChatPanel = ({ messages, onSendMessage, isSpeaking, onStopSpeaking,
         </AnimatePresence>
       </div>
 
+      {/* Loading indicator */}
+      {isLoading && (
+        <div className="px-4 py-2 flex items-center gap-2 text-xs text-muted-foreground">
+          <Loader2 className="w-3 h-3 animate-spin" />
+          ARIA is thinking...
+        </div>
+      )}
+
       {/* Input */}
       <div className="px-4 py-3 border-t border-border/50">
         <div className="flex items-center gap-2 glass rounded-2xl px-3 py-1.5">
+          <button
+            onClick={isListening ? stopListening : startListening}
+            disabled={isLoading}
+            className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
+              isListening
+                ? 'bg-destructive text-destructive-foreground animate-pulse'
+                : 'hover:bg-accent text-muted-foreground hover:text-foreground'
+            } disabled:opacity-30`}
+          >
+            {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+          </button>
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Type a message..."
+            placeholder={isListening ? 'Listening...' : 'Type a message...'}
             className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground/50 outline-none py-1.5"
           />
           <button
