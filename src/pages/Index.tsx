@@ -1,13 +1,15 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { AvatarScene } from '../components/AvatarScene';
 import { ChatPanel, ChatMessage } from '../components/ChatPanel';
 import { useSpeech } from '../hooks/useSpeech';
 import { supabase } from '@/integrations/supabase/client';
 import { Bot } from 'lucide-react';
 import { detectExpression, type Expression } from '@/lib/sentimentDetector';
+import { detectAnimation, IDLE_ANIMATION, NO_ANIMATION } from '@/lib/animationDetector';
 import { toast } from 'sonner';
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
+const IDLE_TIMEOUT_MS = 15_000; // 15 seconds of silence → idle animation
 
 const Index = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -15,6 +17,26 @@ const Index = () => {
   const [isLoading, setIsLoading] = useState(false);
   const { speak, stop, isSpeaking, mouthOpenness } = useSpeech();
   const [expression, setExpression] = useState<Expression>('neutral');
+  const [autoAnimation, setAutoAnimation] = useState<string>('none');
+  const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastActivityRef = useRef(Date.now());
+
+  // Reset idle timer on any activity
+  const resetIdleTimer = useCallback(() => {
+    lastActivityRef.current = Date.now();
+    if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+    idleTimerRef.current = setTimeout(() => {
+      // Go to idle state
+      setExpression('neutral');
+      setAutoAnimation(IDLE_ANIMATION.url);
+    }, IDLE_TIMEOUT_MS);
+  }, []);
+
+  // Start idle timer on mount
+  useEffect(() => {
+    resetIdleTimer();
+    return () => { if (idleTimerRef.current) clearTimeout(idleTimerRef.current); };
+  }, [resetIdleTimer]);
 
   useEffect(() => {
     const initConversation = async () => {
@@ -38,6 +60,8 @@ const Index = () => {
   }, [conversationId]);
 
   const handleSendMessage = useCallback(async (text: string) => {
+    resetIdleTimer();
+
     const userMsg: ChatMessage = {
       id: crypto.randomUUID(),
       role: 'user',
@@ -48,6 +72,12 @@ const Index = () => {
     setMessages(prev => [...prev, userMsg]);
     saveMessage('user', text);
     setIsLoading(true);
+
+    // Detect animation from user message immediately
+    const userAnim = detectAnimation(text);
+    if (userAnim.url !== 'none') {
+      setAutoAnimation(userAnim.url);
+    }
 
     // Build message history for AI context
     const aiMessages = [...messages, userMsg].map(m => ({
@@ -80,7 +110,6 @@ const Index = () => {
       let textBuffer = '';
       let streamDone = false;
 
-      // Set thinking expression while streaming starts
       setExpression('thinking');
 
       while (!streamDone) {
@@ -98,10 +127,7 @@ const Index = () => {
           if (!line.startsWith('data: ')) continue;
 
           const jsonStr = line.slice(6).trim();
-          if (jsonStr === '[DONE]') {
-            streamDone = true;
-            break;
-          }
+          if (jsonStr === '[DONE]') { streamDone = true; break; }
 
           try {
             const parsed = JSON.parse(jsonStr);
@@ -154,13 +180,29 @@ const Index = () => {
         }
       }
 
-      // Save and speak the full response
+      // Process complete response
       if (assistantContent) {
         saveMessage('avatar', assistantContent);
+        resetIdleTimer();
+
+        // Detect expression
         const detectedExpression = detectExpression(assistantContent);
         setExpression(detectedExpression);
+
+        // Detect animation from combined context (user msg + AI response)
+        const combinedText = text + ' ' + assistantContent;
+        const anim = detectAnimation(combinedText);
+        setAutoAnimation(anim.url);
+
+        // Speak the response
         speak(assistantContent);
-        setTimeout(() => setExpression('neutral'), assistantContent.length * 80 + 2000);
+
+        // Return to neutral after speech duration
+        const duration = assistantContent.length * 80 + 2000;
+        setTimeout(() => {
+          setExpression('neutral');
+          // Don't reset animation here — idle timer handles that
+        }, duration);
       }
     } catch (e) {
       console.error('AI chat error:', e);
@@ -170,7 +212,7 @@ const Index = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [messages, speak, saveMessage]);
+  }, [messages, speak, saveMessage, resetIdleTimer]);
 
   return (
     <div className="h-screen w-screen flex overflow-hidden bg-background">
@@ -191,7 +233,12 @@ const Index = () => {
         </div>
 
         <div className="flex-1">
-          <AvatarScene isSpeaking={isSpeaking} mouthOpenness={mouthOpenness} expression={expression} />
+          <AvatarScene
+            isSpeaking={isSpeaking}
+            mouthOpenness={mouthOpenness}
+            expression={expression}
+            autoAnimationUrl={autoAnimation}
+          />
         </div>
 
         <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-background to-transparent pointer-events-none" />
