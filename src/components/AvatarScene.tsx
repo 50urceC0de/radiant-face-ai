@@ -103,62 +103,72 @@ export const AvatarScene = ({ isSpeaking, mouthOpenness, expression = 'neutral',
         </div>
       )}
 
+      {/* Controls toggle button */}
+      <button
+        onClick={() => setShowControls(!showControls)}
+        className="absolute top-2 left-2 md:top-10 md:left-4 z-10 w-8 h-8 rounded-lg bg-background/60 backdrop-blur-sm border border-border/50 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+        title="Toggle controls"
+      >
+        <Settings2 className="w-4 h-4" />
+      </button>
+
       {/* Controls panel */}
-      <div className="absolute top-10 left-4 bg-black/50 backdrop-blur-sm rounded-lg p-4 space-y-3 min-w-[200px]">
+      {showControls && (
+        <div className="absolute top-12 left-2 md:top-20 md:left-4 bg-background/70 backdrop-blur-sm rounded-lg p-3 md:p-4 space-y-2 md:space-y-3 min-w-[170px] md:min-w-[200px] z-10 max-h-[60vh] overflow-y-auto">
 
-        {/* Light sliders */}
-        {[
-          { label: 'Key Light',  value: keyIntensity,     set: setKeyIntensity },
-          { label: 'Fill Light', value: fillIntensity,    set: setFillIntensity },
-          { label: 'Rim Light',  value: rimIntensity,     set: setRimIntensity },
-          { label: 'Ambient',    value: ambientIntensity, set: setAmbientIntensity },
-          { label: 'Exposure',   value: exposure,         set: setExposure, max: 2 },
-        ].map(({ label, value, set, max = 1 }) => (
-          <div key={label}>
-            <Label className="text-white text-sm">{label}</Label>
-            <Slider
-              value={[value]}
-              onValueChange={(v) => set(v[0])}
-              max={max}
-              min={0}
-              step={0.01}
-              className="mt-1"
-            />
-            <span className="text-white text-xs">{value.toFixed(2)}</span>
+          {/* Light sliders */}
+          {[
+            { label: 'Key Light',  value: keyIntensity,     set: setKeyIntensity },
+            { label: 'Fill Light', value: fillIntensity,    set: setFillIntensity },
+            { label: 'Rim Light',  value: rimIntensity,     set: setRimIntensity },
+            { label: 'Ambient',    value: ambientIntensity, set: setAmbientIntensity },
+            { label: 'Exposure',   value: exposure,         set: setExposure, max: 2 },
+          ].map(({ label, value, set, max = 1 }) => (
+            <div key={label}>
+              <Label className="text-foreground text-xs md:text-sm">{label}</Label>
+              <Slider
+                value={[value]}
+                onValueChange={(v) => set(v[0])}
+                max={max}
+                min={0}
+                step={0.01}
+                className="mt-1"
+              />
+              <span className="text-muted-foreground text-xs">{value.toFixed(2)}</span>
+            </div>
+          ))}
+
+          {/* Animation select (manual override) */}
+          <div>
+            <Label className="text-foreground text-xs md:text-sm">
+              Animation {manualOverride ? '(Manual)' : '(Auto)'}
+            </Label>
+            <Select value={animationFile} onValueChange={handleManualAnimChange}>
+              <SelectTrigger className="mt-1">
+                <SelectValue placeholder="None" />
+              </SelectTrigger>
+              <SelectContent>
+                {animationOptions.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
-        ))}
 
-        {/* Animation select (manual override) */}
-        <div>
-          <Label className="text-white text-sm">
-            Animation {manualOverride ? '(Manual)' : '(Auto)'}
-          </Label>
-          <Select value={animationFile} onValueChange={handleManualAnimChange}>
-            <SelectTrigger className="mt-1">
-              <SelectValue placeholder="None" />
-            </SelectTrigger>
-            <SelectContent>
-              {animationOptions.map((opt) => (
-                <SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {/* Cloth visibility checkbox */}
+          <div className="flex items-center gap-2 pt-1">
+            <Checkbox
+              id="show-cloth"
+              checked={showCloth}
+              onCheckedChange={(checked) => setShowCloth(checked === true)}
+            />
+            <Label htmlFor="show-cloth" className="text-foreground text-xs md:text-sm cursor-pointer select-none">
+              Show Clothing
+            </Label>
+          </div>
+
         </div>
-
-        {/* Cloth visibility checkbox */}
-        <div className="flex items-center gap-2 pt-1">
-          <Checkbox
-            id="show-cloth"
-            checked={showCloth}
-            onCheckedChange={(checked) => setShowCloth(checked === true)}
-            className="border-white data-[state=checked]:bg-white data-[state=checked]:text-black"
-          />
-          <Label htmlFor="show-cloth" className="text-white text-sm cursor-pointer select-none">
-            Show Clothing
-          </Label>
-        </div>
-
-      </div>
+      )}
 
       {/* Speaking indicator */}
       {isSpeaking && (
