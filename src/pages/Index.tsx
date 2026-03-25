@@ -1,7 +1,9 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { AvatarScene } from '../components/AvatarScene';
 import { ChatPanel, ChatMessage } from '../components/ChatPanel';
+import { VideoPreview } from '../components/VideoPreview';
 import { useSpeech } from '../hooks/useSpeech';
+import { useGestureDetection } from '../hooks/useGestureDetection';
 import { supabase } from '@/integrations/supabase/client';
 import { Bot } from 'lucide-react';
 import { detectExpression, type Expression } from '@/lib/sentimentDetector';
