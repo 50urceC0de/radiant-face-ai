@@ -51,6 +51,16 @@ const Index = () => {
     }
   }, [lastGesture, resetIdleTimer]);
 
+  // Periodically capture frames for gesture detection
+  useEffect(() => {
+    if (!camera.isActive) return;
+    const interval = setInterval(() => {
+      const frame = camera.captureFrame();
+      if (frame) analyzeFrame(frame);
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [camera.isActive, camera.captureFrame, analyzeFrame]);
+
   useEffect(() => {
     const initConversation = async () => {
       // Try to load the most recent conversation with its messages
