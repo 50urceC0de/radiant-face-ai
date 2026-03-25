@@ -268,9 +268,13 @@ const Index = () => {
   }, [messages, speak, saveMessage, resetIdleTimer]);
 
   return (
-    <div className="h-screen w-screen flex flex-col md:flex-row overflow-hidden bg-background">
+    <div
+      className="h-screen w-screen flex flex-col md:flex-row overflow-hidden bg-background"
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+    >
       {/* Avatar Section */}
-      <div className="flex-1 relative flex flex-col min-h-[40vh] md:min-h-0">
+      <div className={`flex-1 relative flex flex-col transition-all duration-300 ${isMobile ? (activeView === 'avatar' ? 'h-screen' : 'h-0 overflow-hidden') : 'min-h-0'}`}>
         <div className="absolute top-0 left-0 right-0 z-10 px-4 md:px-6 py-3 md:py-4 flex items-center justify-between">
           <div className="flex items-center gap-2 md:gap-3">
             <div className="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-primary/10 flex items-center justify-center glow-primary">
@@ -300,7 +304,7 @@ const Index = () => {
       </div>
 
       {/* Chat Panel */}
-      <div className="h-[50vh] md:h-auto md:w-[380px] border-t md:border-t-0 md:border-l border-border/50 bg-card/30 backdrop-blur-sm flex flex-col">
+      <div className={`border-t md:border-t-0 md:border-l border-border/50 bg-card/30 backdrop-blur-sm flex flex-col transition-all duration-300 ${isMobile ? (activeView === 'chat' ? 'h-screen' : 'h-0 overflow-hidden') : 'md:w-[380px]'}`}>
         <ChatPanel
           messages={messages}
           onSendMessage={handleSendMessage}
@@ -311,6 +315,26 @@ const Index = () => {
           onToggleCamera={() => camera.isActive ? camera.stopCamera() : camera.startCamera()}
         />
       </div>
+
+      {/* Mobile view toggle tabs */}
+      {isMobile && (
+        <div className="fixed bottom-0 left-0 right-0 z-50 flex border-t border-border/50 bg-card/90 backdrop-blur-md">
+          <button
+            onClick={() => setActiveView('avatar')}
+            className={`flex-1 flex items-center justify-center gap-2 py-3 text-xs font-medium transition-colors ${activeView === 'avatar' ? 'text-primary bg-primary/10' : 'text-muted-foreground'}`}
+          >
+            <User className="w-4 h-4" />
+            Avatar
+          </button>
+          <button
+            onClick={() => setActiveView('chat')}
+            className={`flex-1 flex items-center justify-center gap-2 py-3 text-xs font-medium transition-colors ${activeView === 'chat' ? 'text-primary bg-primary/10' : 'text-muted-foreground'}`}
+          >
+            <MessageSquare className="w-4 h-4" />
+            Chat
+          </button>
+        </div>
+      )}
     </div>
   );
 };
