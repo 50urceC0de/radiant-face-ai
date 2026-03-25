@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Send, Mic, MicOff, Volume2, VolumeX, Loader2 } from 'lucide-react';
+import { Send, Mic, MicOff, Volume2, VolumeX, Loader2, Camera, CameraOff } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSpeechRecognition } from '@/hooks/useSpeechRecognition';
 
@@ -16,6 +16,8 @@ interface ChatPanelProps {
   isSpeaking: boolean;
   onStopSpeaking: () => void;
   isLoading?: boolean;
+  isCameraActive?: boolean;
+  onToggleCamera?: () => void;
 }
 
 const avatarResponses = [
