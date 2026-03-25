@@ -18,6 +18,7 @@ const Index = () => {
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const { speak, stop, isSpeaking, mouthOpenness } = useSpeech();
+  const { lastGesture, isAnalyzing, analyzeFrame } = useGestureDetection();
   const [expression, setExpression] = useState<Expression>('neutral');
   const [autoAnimation, setAutoAnimation] = useState<string>('none');
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
