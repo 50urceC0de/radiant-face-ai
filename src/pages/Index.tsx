@@ -41,6 +41,14 @@ const Index = () => {
     return () => { if (idleTimerRef.current) clearTimeout(idleTimerRef.current); };
   }, [resetIdleTimer]);
 
+  // Apply gesture-detected animation
+  useEffect(() => {
+    if (lastGesture && lastGesture.animationUrl !== 'none') {
+      setAutoAnimation(lastGesture.animationUrl);
+      resetIdleTimer();
+    }
+  }, [lastGesture, resetIdleTimer]);
+
   useEffect(() => {
     const initConversation = async () => {
       // Try to load the most recent conversation with its messages
