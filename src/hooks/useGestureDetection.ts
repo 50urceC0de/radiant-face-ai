@@ -5,13 +5,13 @@ const DEBOUNCE_MS = 8000; // Minimum 8s between API calls
 
 const ANIM_KEY_TO_URL: Record<string, string> = {
   dancing:     '/animation/Dancing.glb',
-  dismiss:     '/animation/Dismissing Gesture.glb',
-  catwalk:     '/animation/Catwalk Walk Forward HighKnees.glb',
-  idleTwist:   '/animation/Catwalk Idle To Twist R.glb',
-  climbing:    '/animation/Climbing To Top.glb',
-  block:       '/animation/Body Block.glb',
-  centerBlock: '/animation/Center Block.glb',
-  rifle:       '/animation/Block With Rifle.glb',
+  dismiss:     '/animation/Dismissing-Gesture.glb',
+  catwalk:     '/animation/Catwalk-Walk-Forward-HighKnees.glb',
+  idleTwist:   '/animation/Catwalk-Idle-To-Twist-R.glb',
+  climbing:    '/animation/Climbing-To-Top.glb',
+  block:       '/animation/Body-Block.glb',
+  centerBlock: '/animation/Center-Block.glb',
+  rifle:       '/animation/Block-With-Rifle.glb',
   none:        'none',
 };
 

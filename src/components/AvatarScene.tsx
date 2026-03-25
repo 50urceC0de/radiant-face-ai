@@ -27,14 +27,14 @@ export const AvatarScene = ({ isSpeaking, mouthOpenness, expression = 'neutral',
 
   const animationOptions = [
     { label: 'None',                          value: 'none' },
-    { label: 'Block With Rifle',              value: '/animation/Block With Rifle.glb' },
-    { label: 'Body Block',                    value: '/animation/Body Block.glb' },
-    { label: 'Catwalk Idle To Twist R',       value: '/animation/Catwalk Idle To Twist R.glb' },
-    { label: 'Catwalk Walk Forward HighKnees',value: '/animation/Catwalk Walk Forward HighKnees.glb' },
-    { label: 'Center Block',                  value: '/animation/Center Block.glb' },
-    { label: 'Climbing To Top',               value: '/animation/Climbing To Top.glb' },
+    { label: 'Block With Rifle',              value: '/animation/Block-With-Rifle.glb' },
+    { label: 'Body Block',                    value: '/animation/Body-Block.glb' },
+    { label: 'Catwalk Idle To Twist R',       value: '/animation/Catwalk-Idle-To-Twist-R.glb' },
+    { label: 'Catwalk Walk Forward HighKnees',value: '/animation/Catwalk-Walk-Forward-HighKnees.glb' },
+    { label: 'Center Block',                  value: '/animation/Center-Block.glb' },
+    { label: 'Climbing To Top',               value: '/animation/Climbing-To-Top.glb' },
     { label: 'Dancing',                       value: '/animation/Dancing.glb' },
-    { label: 'Dismissing Gesture',            value: '/animation/Dismissing Gesture.glb' },
+    { label: 'Dismissing Gesture',            value: '/animation/Dismissing-Gesture.glb' },
   ];
   const [animationFile, setAnimationFile] = useState(animationOptions[0].value);
 

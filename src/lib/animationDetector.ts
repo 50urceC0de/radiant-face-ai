@@ -9,15 +9,15 @@ export type AnimationChoice = {
 };
 
 const ANIMATIONS = {
-  none:       { url: 'none',                                          label: 'Idle' },
-  dancing:    { url: '/animation/Dancing.glb',                        label: 'Dancing' },
-  dismiss:    { url: '/animation/Dismissing Gesture.glb',             label: 'Dismissing' },
-  catwalk:    { url: '/animation/Catwalk Walk Forward HighKnees.glb', label: 'Walking' },
-  idleTwist:  { url: '/animation/Catwalk Idle To Twist R.glb',       label: 'Idle Twist' },
-  climbing:   { url: '/animation/Climbing To Top.glb',                label: 'Climbing' },
-  block:      { url: '/animation/Body Block.glb',                     label: 'Blocking' },
-  centerBlock:{ url: '/animation/Center Block.glb',                   label: 'Center Block' },
-  rifle:      { url: '/animation/Block With Rifle.glb',               label: 'Rifle Block' },
+  none:       { url: 'none',                                              label: 'Idle' },
+  dancing:    { url: '/animation/Dancing.glb',                            label: 'Dancing' },
+  dismiss:    { url: '/animation/Dismissing-Gesture.glb',                 label: 'Dismissing' },
+  catwalk:    { url: '/animation/Catwalk-Walk-Forward-HighKnees.glb',     label: 'Walking' },
+  idleTwist:  { url: '/animation/Catwalk-Idle-To-Twist-R.glb',           label: 'Idle Twist' },
+  climbing:   { url: '/animation/Climbing-To-Top.glb',                    label: 'Climbing' },
+  block:      { url: '/animation/Body-Block.glb',                         label: 'Blocking' },
+  centerBlock:{ url: '/animation/Center-Block.glb',                       label: 'Center Block' },
+  rifle:      { url: '/animation/Block-With-Rifle.glb',                   label: 'Rifle Block' },
 } as const;
 
 type AnimKey = keyof typeof ANIMATIONS;
