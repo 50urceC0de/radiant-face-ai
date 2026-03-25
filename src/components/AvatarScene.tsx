@@ -25,6 +25,7 @@ export const AvatarScene = ({ isSpeaking, mouthOpenness, expression = 'neutral',
   const [exposure, setExposure]             = useState(1.79);
   const [showCloth, setShowCloth]           = useState(true);
   const [manualOverride, setManualOverride] = useState(false);
+  const [showControls, setShowControls] = useState(false);
 
   const animationOptions = [
     { label: 'None',                          value: 'none' },
