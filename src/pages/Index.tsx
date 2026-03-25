@@ -316,25 +316,6 @@ const Index = () => {
         />
       </div>
 
-      {/* Mobile view toggle tabs */}
-      {isMobile && (
-        <div className="fixed bottom-0 left-0 right-0 z-50 flex border-t border-border/50 bg-card/90 backdrop-blur-md">
-          <button
-            onClick={() => setActiveView('avatar')}
-            className={`flex-1 flex items-center justify-center gap-2 py-3 text-xs font-medium transition-colors ${activeView === 'avatar' ? 'text-primary bg-primary/10' : 'text-muted-foreground'}`}
-          >
-            <User className="w-4 h-4" />
-            Avatar
-          </button>
-          <button
-            onClick={() => setActiveView('chat')}
-            className={`flex-1 flex items-center justify-center gap-2 py-3 text-xs font-medium transition-colors ${activeView === 'chat' ? 'text-primary bg-primary/10' : 'text-muted-foreground'}`}
-          >
-            <MessageSquare className="w-4 h-4" />
-            Chat
-          </button>
-        </div>
-      )}
     </div>
   );
 };
