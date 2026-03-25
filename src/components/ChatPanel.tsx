@@ -161,6 +161,19 @@ export const ChatPanel = ({ messages, onSendMessage, isSpeaking, onStopSpeaking,
           >
             {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
           </button>
+          {onToggleCamera && (
+            <button
+              onClick={onToggleCamera}
+              disabled={isLoading}
+              className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
+                isCameraActive
+                  ? 'bg-primary/20 text-primary'
+                  : 'hover:bg-accent text-muted-foreground hover:text-foreground'
+              } disabled:opacity-30`}
+            >
+              {isCameraActive ? <CameraOff className="w-3.5 h-3.5" /> : <Camera className="w-3.5 h-3.5" />}
+            </button>
+          )}
           <input
             type="text"
             value={input}
