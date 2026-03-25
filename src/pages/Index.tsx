@@ -4,6 +4,7 @@ import { ChatPanel, ChatMessage } from '../components/ChatPanel';
 import { VideoPreview } from '../components/VideoPreview';
 import { useSpeech } from '../hooks/useSpeech';
 import { useGestureDetection } from '../hooks/useGestureDetection';
+import { useCamera } from '../hooks/useCamera';
 import { supabase } from '@/integrations/supabase/client';
 import { Bot } from 'lucide-react';
 import { detectExpression, type Expression } from '@/lib/sentimentDetector';
@@ -19,6 +20,7 @@ const Index = () => {
   const [isLoading, setIsLoading] = useState(false);
   const { speak, stop, isSpeaking, mouthOpenness } = useSpeech();
   const { lastGesture, isAnalyzing, analyzeFrame } = useGestureDetection();
+  const camera = useCamera();
   const [expression, setExpression] = useState<Expression>('neutral');
   const [autoAnimation, setAutoAnimation] = useState<string>('none');
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -48,6 +50,16 @@ const Index = () => {
       resetIdleTimer();
     }
   }, [lastGesture, resetIdleTimer]);
+
+  // Periodically capture frames for gesture detection
+  useEffect(() => {
+    if (!camera.isActive) return;
+    const interval = setInterval(() => {
+      const frame = camera.captureFrame();
+      if (frame) analyzeFrame(frame);
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [camera.isActive, camera.captureFrame, analyzeFrame]);
 
   useEffect(() => {
     const initConversation = async () => {
@@ -271,7 +283,7 @@ const Index = () => {
           </div>
         </div>
 
-        <VideoPreview onFrame={analyzeFrame} captureIntervalMs={5000} />
+        <VideoPreview isActive={camera.isActive} onStop={camera.stopCamera} stream={camera.stream} error={camera.error} />
 
         <div className="flex-1">
           <AvatarScene
@@ -293,6 +305,8 @@ const Index = () => {
           isSpeaking={isSpeaking}
           onStopSpeaking={stop}
           isLoading={isLoading}
+          isCameraActive={camera.isActive}
+          onToggleCamera={() => camera.isActive ? camera.stopCamera() : camera.startCamera()}
         />
       </div>
     </div>

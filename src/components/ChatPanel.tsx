@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Send, Mic, MicOff, Volume2, VolumeX, Loader2 } from 'lucide-react';
+import { Send, Mic, MicOff, Volume2, VolumeX, Loader2, Camera, CameraOff } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSpeechRecognition } from '@/hooks/useSpeechRecognition';
 
@@ -16,6 +16,8 @@ interface ChatPanelProps {
   isSpeaking: boolean;
   onStopSpeaking: () => void;
   isLoading?: boolean;
+  isCameraActive?: boolean;
+  onToggleCamera?: () => void;
 }
 
 const avatarResponses = [
@@ -29,7 +31,7 @@ const avatarResponses = [
   "Interesting! I'd love to dive deeper into that with you.",
 ];
 
-export const ChatPanel = ({ messages, onSendMessage, isSpeaking, onStopSpeaking, isLoading }: ChatPanelProps) => {
+export const ChatPanel = ({ messages, onSendMessage, isSpeaking, onStopSpeaking, isLoading, isCameraActive, onToggleCamera }: ChatPanelProps) => {
   const [input, setInput] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
   const { isListening, transcript, finalTranscript, clearFinalTranscript, startListening, stopListening } = useSpeechRecognition();
@@ -159,6 +161,19 @@ export const ChatPanel = ({ messages, onSendMessage, isSpeaking, onStopSpeaking,
           >
             {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
           </button>
+          {onToggleCamera && (
+            <button
+              onClick={onToggleCamera}
+              disabled={isLoading}
+              className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
+                isCameraActive
+                  ? 'bg-primary/20 text-primary'
+                  : 'hover:bg-accent text-muted-foreground hover:text-foreground'
+              } disabled:opacity-30`}
+            >
+              {isCameraActive ? <CameraOff className="w-3.5 h-3.5" /> : <Camera className="w-3.5 h-3.5" />}
+            </button>
+          )}
           <input
             type="text"
             value={input}
