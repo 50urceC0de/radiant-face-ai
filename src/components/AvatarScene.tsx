@@ -3,6 +3,7 @@ import { Canvas } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import { AvatarHead } from './AvatarHead';
 import { Suspense, useState, useEffect } from 'react';
+import { Settings2 } from 'lucide-react';
 import type { Expression } from '@/lib/sentimentDetector';
 import { Slider } from '@/components/ui/slider';
 import { Label } from '@/components/ui/label';

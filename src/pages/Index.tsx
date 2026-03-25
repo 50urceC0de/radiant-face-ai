@@ -266,17 +266,17 @@ const Index = () => {
   }, [messages, speak, saveMessage, resetIdleTimer]);
 
   return (
-    <div className="h-screen w-screen flex overflow-hidden bg-background">
+    <div className="h-screen w-screen flex flex-col md:flex-row overflow-hidden bg-background">
       {/* Avatar Section */}
-      <div className="flex-1 relative flex flex-col">
-        <div className="absolute top-0 left-0 right-0 z-10 px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center glow-primary">
+      <div className="flex-1 relative flex flex-col min-h-[40vh] md:min-h-0">
+        <div className="absolute top-0 left-0 right-0 z-10 px-4 md:px-6 py-3 md:py-4 flex items-center justify-between">
+          <div className="flex items-center gap-2 md:gap-3">
+            <div className="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-primary/10 flex items-center justify-center glow-primary">
               <Bot className="w-4 h-4 text-primary" />
             </div>
             <div>
-              <h1 className="text-base font-semibold text-foreground text-glow">ARIA</h1>
-              <p className="text-[10px] text-muted-foreground font-mono uppercase tracking-wider">
+              <h1 className="text-sm md:text-base font-semibold text-foreground text-glow">ARIA</h1>
+              <p className="text-[9px] md:text-[10px] text-muted-foreground font-mono uppercase tracking-wider">
                 {isSpeaking ? 'Speaking...' : isLoading ? 'Thinking...' : 'Online'}
               </p>
             </div>
@@ -294,11 +294,11 @@ const Index = () => {
           />
         </div>
 
-        <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-background to-transparent pointer-events-none" />
+        <div className="absolute bottom-0 left-0 right-0 h-20 md:h-32 bg-gradient-to-t from-background to-transparent pointer-events-none" />
       </div>
 
       {/* Chat Panel */}
-      <div className="w-[380px] border-l border-border/50 bg-card/30 backdrop-blur-sm flex flex-col">
+      <div className="h-[50vh] md:h-auto md:w-[380px] border-t md:border-t-0 md:border-l border-border/50 bg-card/30 backdrop-blur-sm flex flex-col">
         <ChatPanel
           messages={messages}
           onSendMessage={handleSendMessage}
