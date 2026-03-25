@@ -20,6 +20,7 @@ const Index = () => {
   const [isLoading, setIsLoading] = useState(false);
   const { speak, stop, isSpeaking, mouthOpenness } = useSpeech();
   const { lastGesture, isAnalyzing, analyzeFrame } = useGestureDetection();
+  const camera = useCamera();
   const [expression, setExpression] = useState<Expression>('neutral');
   const [autoAnimation, setAutoAnimation] = useState<string>('none');
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
