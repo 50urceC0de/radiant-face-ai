@@ -273,8 +273,8 @@ const Index = () => {
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
-      {/* Avatar Section */}
-      <div className={`flex-1 relative flex flex-col transition-all duration-300 ${isMobile ? (activeView === 'avatar' ? 'h-screen' : 'h-0 overflow-hidden') : 'min-h-0'}`}>
+      {/* Avatar Section - always full screen */}
+      <div className="flex-1 relative flex flex-col min-h-0">
         <div className="absolute top-0 left-0 right-0 z-10 px-4 md:px-6 py-3 md:py-4 flex items-center justify-between">
           <div className="flex items-center gap-2 md:gap-3">
             <div className="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-primary/10 flex items-center justify-center glow-primary">
@@ -303,8 +303,8 @@ const Index = () => {
         <div className="absolute bottom-0 left-0 right-0 h-20 md:h-32 bg-gradient-to-t from-background to-transparent pointer-events-none" />
       </div>
 
-      {/* Chat Panel */}
-      <div className={`border-t md:border-t-0 md:border-l border-border/50 bg-card/30 backdrop-blur-sm flex flex-col transition-all duration-300 ${isMobile ? (activeView === 'chat' ? 'h-screen' : 'h-0 overflow-hidden') : 'md:w-[380px]'}`}>
+      {/* Chat Panel - overlay on mobile, side panel on desktop */}
+      <div className={`${isMobile ? 'absolute inset-0 z-20 bg-background/80 backdrop-blur-md' : 'md:w-[380px] border-l border-border/50 bg-card/30 backdrop-blur-sm'} flex flex-col`}>
         <ChatPanel
           messages={messages}
           onSendMessage={handleSendMessage}
