@@ -261,7 +261,9 @@ const Index = () => {
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center glow-primary">
               <Bot className="w-4 h-4 text-primary" />
-            </div>
+        </div>
+
+        <VideoPreview onFrame={analyzeFrame} captureIntervalMs={5000} />
             <div>
               <h1 className="text-base font-semibold text-foreground text-glow">ARIA</h1>
               <p className="text-[10px] text-muted-foreground font-mono uppercase tracking-wider">
