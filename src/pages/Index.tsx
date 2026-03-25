@@ -1,7 +1,9 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { AvatarScene } from '../components/AvatarScene';
 import { ChatPanel, ChatMessage } from '../components/ChatPanel';
+import { VideoPreview } from '../components/VideoPreview';
 import { useSpeech } from '../hooks/useSpeech';
+import { useGestureDetection } from '../hooks/useGestureDetection';
 import { supabase } from '@/integrations/supabase/client';
 import { Bot } from 'lucide-react';
 import { detectExpression, type Expression } from '@/lib/sentimentDetector';
@@ -16,6 +18,7 @@ const Index = () => {
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const { speak, stop, isSpeaking, mouthOpenness } = useSpeech();
+  const { lastGesture, isAnalyzing, analyzeFrame } = useGestureDetection();
   const [expression, setExpression] = useState<Expression>('neutral');
   const [autoAnimation, setAutoAnimation] = useState<string>('none');
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -37,6 +40,14 @@ const Index = () => {
     resetIdleTimer();
     return () => { if (idleTimerRef.current) clearTimeout(idleTimerRef.current); };
   }, [resetIdleTimer]);
+
+  // Apply gesture-detected animation
+  useEffect(() => {
+    if (lastGesture && lastGesture.animationUrl !== 'none') {
+      setAutoAnimation(lastGesture.animationUrl);
+      resetIdleTimer();
+    }
+  }, [lastGesture, resetIdleTimer]);
 
   useEffect(() => {
     const initConversation = async () => {
@@ -250,7 +261,9 @@ const Index = () => {
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center glow-primary">
               <Bot className="w-4 h-4 text-primary" />
-            </div>
+        </div>
+
+        <VideoPreview onFrame={analyzeFrame} captureIntervalMs={5000} />
             <div>
               <h1 className="text-base font-semibold text-foreground text-glow">ARIA</h1>
               <p className="text-[10px] text-muted-foreground font-mono uppercase tracking-wider">
