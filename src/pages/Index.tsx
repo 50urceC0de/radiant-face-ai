@@ -22,6 +22,7 @@ const Index = () => {
   const { speak, stop, isSpeaking, mouthOpenness } = useSpeech();
   const { lastGesture, isAnalyzing, analyzeFrame } = useGestureDetection();
   const camera = useCamera();
+  const { activeView, setActiveView, onTouchStart, onTouchEnd, isMobile } = useSwipeView();
   const [expression, setExpression] = useState<Expression>('neutral');
   const [autoAnimation, setAutoAnimation] = useState<string>('none');
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
