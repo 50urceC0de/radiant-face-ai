@@ -273,7 +273,7 @@ const Index = () => {
           </div>
         </div>
 
-        <VideoPreview onFrame={analyzeFrame} captureIntervalMs={5000} />
+        <VideoPreview isActive={camera.isActive} onStop={camera.stopCamera} stream={camera.stream} error={camera.error} />
 
         <div className="flex-1">
           <AvatarScene
@@ -295,6 +295,8 @@ const Index = () => {
           isSpeaking={isSpeaking}
           onStopSpeaking={stop}
           isLoading={isLoading}
+          isCameraActive={camera.isActive}
+          onToggleCamera={() => camera.isActive ? camera.stopCamera() : camera.startCamera()}
         />
       </div>
     </div>
