@@ -390,99 +390,66 @@ const Index = () => {
         <div className="absolute bottom-0 left-0 right-0 h-20 md:h-32 bg-gradient-to-t from-background to-transparent pointer-events-none" />
       </div>
 
-      {/* ── Chat Panel ─────────────────────────────────────────── */}
-      {isMobile ? (
-        /* Mobile: bottom sheet overlay */
-        isChatVisible && (
-          <div
-            className="absolute left-0 right-0 z-20 flex flex-col rounded-t-2xl border-t border-white/10 bg-background/40 backdrop-blur-xl shadow-2xl"
-            style={{
-              ...mobileOverlayStyle,
-              transition: dragging ? 'none' : 'height 0.3s cubic-bezier(0.32, 0.72, 0, 1)',
-            }}
-          >
-            {/* Drag handle + toolbar */}
+      {/* ── Chat Panel — only shown when verified ────────────── */}
+      {verified && (
+        isMobile ? (
+          isChatVisible && (
             <div
-              className="flex-shrink-0 flex flex-col items-center pt-2 pb-1 cursor-row-resize select-none"
-              onMouseDown={(e) => handleDragStart(e.clientY)}
-              onTouchStart={(e) => { e.stopPropagation(); handleDragStart(e.touches[0].clientY); }}
-              onTouchMove={(e) => { e.stopPropagation(); handleDragMove(e.touches[0].clientY); }}
-              onTouchEnd={(e) => { e.stopPropagation(); handleDragEnd(); }}
+              className="absolute left-0 right-0 z-20 flex flex-col rounded-t-2xl border-t border-white/10 bg-background/40 backdrop-blur-xl shadow-2xl"
+              style={{
+                ...mobileOverlayStyle,
+                transition: dragging ? 'none' : 'height 0.3s cubic-bezier(0.32, 0.72, 0, 1)',
+              }}
             >
-              {/* Visual pill handle */}
-              <div className="w-10 h-1 rounded-full bg-border/60 mb-2" />
-
-              {/* Toolbar row */}
-              <div className="w-full px-4 flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
-                  <GripHorizontal className="w-3.5 h-3.5 text-muted-foreground/50" />
-                  <span className="text-[10px] text-muted-foreground font-mono uppercase tracking-wider">
-                    Chat
-                  </span>
-                </div>
-                <div className="flex items-center gap-1">
-                  {/* Resize toggle: half ↔ full */}
-                  <button
-                    onClick={toggleChatSize}
-                    className="p-1.5 rounded-lg hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors"
-                    title={chatSize === 'full' ? 'Half screen' : 'Full screen'}
-                  >
-                    {chatSize === 'full'
-                      ? <Minimize2 className="w-3.5 h-3.5" />
-                      : <Maximize2 className="w-3.5 h-3.5" />
-                    }
-                  </button>
-                  {/* Close */}
-                  <button
-                    onClick={() => setIsChatVisible(false)}
-                    className="p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
-                    title="Close chat"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
+              <div
+                className="flex-shrink-0 flex flex-col items-center pt-2 pb-1 cursor-row-resize select-none"
+                onMouseDown={(e) => handleDragStart(e.clientY)}
+                onTouchStart={(e) => { e.stopPropagation(); handleDragStart(e.touches[0].clientY); }}
+                onTouchMove={(e) => { e.stopPropagation(); handleDragMove(e.touches[0].clientY); }}
+                onTouchEnd={(e) => { e.stopPropagation(); handleDragEnd(); }}
+              >
+                <div className="w-10 h-1 rounded-full bg-border/60 mb-2" />
+                <div className="w-full px-4 flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <GripHorizontal className="w-3.5 h-3.5 text-muted-foreground/50" />
+                    <span className="text-[10px] text-muted-foreground font-mono uppercase tracking-wider">Chat</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button onClick={toggleChatSize} className="p-1.5 rounded-lg hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors" title={chatSize === 'full' ? 'Half screen' : 'Full screen'}>
+                      {chatSize === 'full' ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+                    </button>
+                    <button onClick={() => setIsChatVisible(false)} className="p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors" title="Close chat">
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               </div>
+              <div className="flex-1 overflow-hidden">
+                <ChatPanel
+                  messages={messages}
+                  onSendMessage={handleSendMessage}
+                  isSpeaking={isSpeaking}
+                  onStopSpeaking={stop}
+                  isLoading={isLoading}
+                  isCameraActive={camera.isActive}
+                  onToggleCamera={() => camera.isActive ? camera.stopCamera() : camera.startCamera()}
+                />
+              </div>
             </div>
-
-            {/* Chat content */}
-            <div className="flex-1 overflow-hidden relative">
-              {!verified && (
-                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-background/80 backdrop-blur-sm">
-                  <Lock className="w-8 h-8 text-muted-foreground mb-2" />
-                  <p className="text-sm text-muted-foreground font-medium">Verify your face to chat</p>
-                </div>
-              )}
-              <ChatPanel
-                messages={messages}
-                onSendMessage={handleSendMessage}
-                isSpeaking={isSpeaking}
-                onStopSpeaking={stop}
-                isLoading={isLoading}
-                isCameraActive={camera.isActive}
-                onToggleCamera={() => camera.isActive ? camera.stopCamera() : camera.startCamera()}
-              />
-            </div>
+          )
+        ) : (
+          <div className="md:w-[380px] border-l border-border/50 bg-card/30 backdrop-blur-sm flex flex-col">
+            <ChatPanel
+              messages={messages}
+              onSendMessage={handleSendMessage}
+              isSpeaking={isSpeaking}
+              onStopSpeaking={stop}
+              isLoading={isLoading}
+              isCameraActive={camera.isActive}
+              onToggleCamera={() => camera.isActive ? camera.stopCamera() : camera.startCamera()}
+            />
           </div>
         )
-      ) : (
-        /* Desktop: side panel (unchanged) */
-        <div className="md:w-[380px] border-l border-border/50 bg-card/30 backdrop-blur-sm flex flex-col relative">
-          {!verified && (
-            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-background/80 backdrop-blur-sm">
-              <Lock className="w-8 h-8 text-muted-foreground mb-2" />
-              <p className="text-sm text-muted-foreground font-medium">Verify your face to chat</p>
-            </div>
-          )}
-          <ChatPanel
-            messages={messages}
-            onSendMessage={handleSendMessage}
-            isSpeaking={isSpeaking}
-            onStopSpeaking={stop}
-            isLoading={isLoading}
-            isCameraActive={camera.isActive}
-            onToggleCamera={() => camera.isActive ? camera.stopCamera() : camera.startCamera()}
-          />
-        </div>
       )}
     </div>
   );
