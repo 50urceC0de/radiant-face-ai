@@ -7,10 +7,11 @@ import { useGestureDetection } from '../hooks/useGestureDetection';
 import { useCamera } from '../hooks/useCamera';
 import { useSwipeView } from '../hooks/useSwipeView';
 import { supabase } from '@/integrations/supabase/client';
-import { Bot, MessageSquare, Maximize2, Minimize2, X, GripHorizontal } from 'lucide-react';
+import { Bot, MessageSquare, Maximize2, Minimize2, X, GripHorizontal, Lock } from 'lucide-react';
 import { detectExpression, type Expression } from '@/lib/sentimentDetector';
 import { detectAnimation, IDLE_ANIMATION, NO_ANIMATION } from '@/lib/animationDetector';
 import { toast } from 'sonner';
+import { useAuth } from '@/App';
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
 const IDLE_TIMEOUT_MS = 15_000;
@@ -18,6 +19,7 @@ const IDLE_TIMEOUT_MS = 15_000;
 type ChatSize = 'half' | 'full' | 'closed';
 
 const Index = () => {
+  const { verified, userToken } = useAuth();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -71,13 +73,21 @@ const Index = () => {
   }, [camera.isActive, camera.captureFrame, analyzeFrame]);
 
   useEffect(() => {
+    if (!verified) return; // Don't load chat until verified
+    
     const initConversation = async () => {
-      const { data: existingConv } = await supabase
+      // Scope conversations by userToken if available
+      let query = supabase
         .from('conversations')
         .select('id')
         .order('created_at', { ascending: false })
-        .limit(1)
-        .single();
+        .limit(1);
+      
+      if (userToken) {
+        query = (query as any).eq('user_token', userToken);
+      }
+
+      const { data: existingConv } = await query.single();
 
       if (existingConv) {
         setConversationId(existingConv.id);
@@ -97,25 +107,30 @@ const Index = () => {
           setMessages(loaded);
         }
       } else {
-        const { data } = await supabase
+        const insertData: any = {};
+        if (userToken) insertData.user_token = userToken;
+        
+        const { data } = await (supabase as any)
           .from('conversations')
-          .insert({})
+          .insert(insertData)
           .select('id')
           .single();
         if (data) setConversationId(data.id);
       }
     };
     initConversation();
-  }, []);
+  }, [verified, userToken]);
 
   const saveMessage = useCallback(async (role: 'user' | 'avatar', content: string) => {
     if (!conversationId) return;
-    await supabase.from('chat_messages').insert({
+    const insertData: any = {
       conversation_id: conversationId,
       role,
       content,
-    });
-  }, [conversationId]);
+    };
+    if (userToken) insertData.user_token = userToken;
+    await (supabase as any).from('chat_messages').insert(insertData);
+  }, [conversationId, userToken]);
 
   const handleSendMessage = useCallback(async (text: string) => {
     resetIdleTimer();
@@ -430,7 +445,13 @@ const Index = () => {
             </div>
 
             {/* Chat content */}
-            <div className="flex-1 overflow-hidden">
+            <div className="flex-1 overflow-hidden relative">
+              {!verified && (
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-background/80 backdrop-blur-sm">
+                  <Lock className="w-8 h-8 text-muted-foreground mb-2" />
+                  <p className="text-sm text-muted-foreground font-medium">Verify your face to chat</p>
+                </div>
+              )}
               <ChatPanel
                 messages={messages}
                 onSendMessage={handleSendMessage}
@@ -445,7 +466,13 @@ const Index = () => {
         )
       ) : (
         /* Desktop: side panel (unchanged) */
-        <div className="md:w-[380px] border-l border-border/50 bg-card/30 backdrop-blur-sm flex flex-col">
+        <div className="md:w-[380px] border-l border-border/50 bg-card/30 backdrop-blur-sm flex flex-col relative">
+          {!verified && (
+            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-background/80 backdrop-blur-sm">
+              <Lock className="w-8 h-8 text-muted-foreground mb-2" />
+              <p className="text-sm text-muted-foreground font-medium">Verify your face to chat</p>
+            </div>
+          )}
           <ChatPanel
             messages={messages}
             onSendMessage={handleSendMessage}

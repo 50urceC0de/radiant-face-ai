@@ -1,43 +1,38 @@
 /**
  * useFaceAuth.ts
  *
- * Drop-in React hook for face registration + authentication.
+ * Face registration + authentication hook using device-generated user tokens.
+ * No supabase auth required - uses localStorage user_token as identity.
  *
- * Flow
- * ────
- * REGISTER
- *   1. Load face-api models (once, cached)
- *   2. Run liveness challenges (blink + nod)
- *   3. Capture face descriptor from video stream
- *   4. Encrypt descriptor with user-derived AES-GCM key
- *   5. Store encrypted blob in Supabase `face_descriptors` table
- *
- * AUTHENTICATE
- *   1. Load models
- *   2. Run liveness challenges
- *   3. Capture live descriptor
- *   4. Fetch + decrypt stored descriptor for this user
- *   5. Compare via euclidean distance  (threshold: 0.45)
- *   6. Return match result
+ * REGISTER: capture face → encrypt → store with user_token
+ * AUTHENTICATE: capture face → fetch by user_token → decrypt → compare
  */
 
 import { useState, useRef, useCallback, useEffect } from 'react';
 import * as faceapi from 'face-api.js';
 import { supabase } from '@/integrations/supabase/client';
-import type { Database } from '@/integrations/supabase/types';
 import { encryptDescriptor, decryptDescriptor } from '../lib/Faceencryption';
 import { LivenessDetector, LivenessState } from '../lib/Livenessdetector';
 
-// Typed helper — avoids "no overload" errors while keeping full type safety.
-// Cast is safe: we manually keep types.ts in sync with the DB schema.
-const db = supabase as unknown as ReturnType<
-  typeof import('@supabase/supabase-js').createClient<Database>
->;
-
 // ── Constants ────────────────────────────────────────────────────────────────
-const MODELS_URL        = '/models'; // serve from /public/models/
-const MATCH_THRESHOLD   = 0.45;     // euclidean distance; lower = stricter
-const CAPTURE_ATTEMPTS  = 5;        // averaged frames for stable descriptor
+const MODELS_URL       = '/models';
+const MATCH_THRESHOLD  = 0.45;
+const CAPTURE_ATTEMPTS = 5;
+const USER_TOKEN_KEY   = 'aria_user_token';
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+export function getOrCreateUserToken(): string {
+  let token = localStorage.getItem(USER_TOKEN_KEY);
+  if (!token) {
+    token = crypto.randomUUID();
+    localStorage.setItem(USER_TOKEN_KEY, token);
+  }
+  return token;
+}
+
+export function getUserToken(): string | null {
+  return localStorage.getItem(USER_TOKEN_KEY);
+}
 
 // ── Types ────────────────────────────────────────────────────────────────────
 export type FaceAuthStatus =
@@ -54,21 +49,22 @@ export interface FaceAuthState {
   liveness:  LivenessState | null;
   error:     string | null;
   verified:  boolean;
+  userToken: string | null;
 }
 
 // ── Hook ─────────────────────────────────────────────────────────────────────
 export function useFaceAuth(videoRef: React.RefObject<HTMLVideoElement>) {
   const [state, setState] = useState<FaceAuthState>({
-    status:   'idle',
-    liveness: null,
-    error:    null,
-    verified: false,
+    status:    'idle',
+    liveness:  null,
+    error:     null,
+    verified:  false,
+    userToken: null,
   });
 
-  const modelsLoadedRef  = useRef(false);
-  const livenessRef      = useRef<LivenessDetector | null>(null);
-  const rafRef           = useRef<number | null>(null);
-  const livenessPassedRef = useRef<(() => void) | null>(null);
+  const modelsLoadedRef    = useRef(false);
+  const livenessRef        = useRef<LivenessDetector | null>(null);
+  const rafRef             = useRef<number | null>(null);
 
   // ── Model loading ──────────────────────────────────────────────────────────
   const loadModels = useCallback(async () => {
@@ -109,7 +105,7 @@ export function useFaceAuth(videoRef: React.RefObject<HTMLVideoElement>) {
     });
   }, [videoRef]);
 
-  // ── Descriptor capture (averaged over N frames) ────────────────────────────
+  // ── Descriptor capture ─────────────────────────────────────────────────────
   const captureDescriptor = useCallback(async (): Promise<Float32Array> => {
     if (!videoRef.current) throw new Error('No video stream');
     setState(s => ({ ...s, status: 'capturing' }));
@@ -124,30 +120,24 @@ export function useFaceAuth(videoRef: React.RefObject<HTMLVideoElement>) {
 
       if (!detection) throw new Error('No face detected — ensure good lighting.');
       descriptors.push(detection.descriptor);
-
-      // Small gap between captures
       await new Promise(r => setTimeout(r, 100));
     }
 
-    // Average the descriptors for stability
     const avg = new Float32Array(128);
     for (const d of descriptors) d.forEach((v, i) => { avg[i] += v; });
     avg.forEach((_, i) => { avg[i] /= CAPTURE_ATTEMPTS; });
-    // Re-normalise
     const norm = Math.hypot(...Array.from(avg));
     return avg.map(v => v / norm);
   }, [videoRef]);
 
   // ── Register ───────────────────────────────────────────────────────────────
   const register = useCallback(async () => {
-    setState({ status: 'loading_models', liveness: null, error: null, verified: false });
+    setState({ status: 'loading_models', liveness: null, error: null, verified: false, userToken: null });
 
     try {
       await loadModels();
 
-      // Auth check
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('You must be signed in to register face auth.');
+      const userToken = getOrCreateUserToken();
 
       // Liveness
       setState(s => ({ ...s, status: 'liveness' }));
@@ -158,19 +148,19 @@ export function useFaceAuth(videoRef: React.RefObject<HTMLVideoElement>) {
 
       // Encrypt
       setState(s => ({ ...s, status: 'processing' }));
-      const encrypted = await encryptDescriptor(descriptor, user.id);
+      const encrypted = await encryptDescriptor(descriptor, userToken);
 
-      // Upsert — one row per user
-      const { error: dbError } = await db
+      // Upsert
+      const { error: dbError } = await (supabase as any)
         .from('face_descriptors')
         .upsert(
-          { user_id: user.id, encrypted_descriptor: encrypted },
-          { onConflict: 'user_id' },
+          { user_token: userToken, encrypted_descriptor: encrypted },
+          { onConflict: 'user_token' },
         );
 
       if (dbError) throw dbError;
 
-      setState(s => ({ ...s, status: 'success', verified: true }));
+      setState(s => ({ ...s, status: 'success', verified: true, userToken }));
     } catch (e) {
       setState(s => ({
         ...s,
@@ -182,13 +172,13 @@ export function useFaceAuth(videoRef: React.RefObject<HTMLVideoElement>) {
 
   // ── Authenticate ───────────────────────────────────────────────────────────
   const authenticate = useCallback(async (): Promise<boolean> => {
-    setState({ status: 'loading_models', liveness: null, error: null, verified: false });
+    setState({ status: 'loading_models', liveness: null, error: null, verified: false, userToken: null });
 
     try {
       await loadModels();
 
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Not signed in.');
+      const userToken = getUserToken();
+      if (!userToken) throw new Error('No registered face found on this device.');
 
       // Liveness
       setState(s => ({ ...s, status: 'liveness' }));
@@ -199,15 +189,15 @@ export function useFaceAuth(videoRef: React.RefObject<HTMLVideoElement>) {
 
       // Fetch + decrypt stored descriptor
       setState(s => ({ ...s, status: 'processing' }));
-      const { data, error: dbError } = await db
+      const { data, error: dbError } = await (supabase as any)
         .from('face_descriptors')
         .select('encrypted_descriptor')
-        .eq('user_id', user.id)
+        .eq('user_token', userToken)
         .single();
 
-      if (dbError || !data) throw new Error('No face registered for this account.');
+      if (dbError || !data) throw new Error('No face registered for this device.');
 
-      const storedDescriptor = await decryptDescriptor(data.encrypted_descriptor, user.id);
+      const storedDescriptor = await decryptDescriptor(data.encrypted_descriptor, userToken);
 
       // Compare
       const distance = faceapi.euclideanDistance(
@@ -219,9 +209,10 @@ export function useFaceAuth(videoRef: React.RefObject<HTMLVideoElement>) {
 
       setState(s => ({
         ...s,
-        status:   matched ? 'success' : 'error',
-        verified: matched,
-        error:    matched ? null : `Face did not match (distance: ${distance.toFixed(3)})`,
+        status:    matched ? 'success' : 'error',
+        verified:  matched,
+        userToken: matched ? userToken : null,
+        error:     matched ? null : `Face did not match (distance: ${distance.toFixed(3)})`,
       }));
 
       return matched;
@@ -235,7 +226,7 @@ export function useFaceAuth(videoRef: React.RefObject<HTMLVideoElement>) {
     }
   }, [loadModels, runLiveness, captureDescriptor]);
 
-  // Cleanup on unmount
+  // Cleanup
   useEffect(() => {
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
@@ -246,7 +237,7 @@ export function useFaceAuth(videoRef: React.RefObject<HTMLVideoElement>) {
   const reset = useCallback(() => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     livenessRef.current?.stop();
-    setState({ status: 'idle', liveness: null, error: null, verified: false });
+    setState({ status: 'idle', liveness: null, error: null, verified: false, userToken: null });
   }, []);
 
   return { state, register, authenticate, reset };

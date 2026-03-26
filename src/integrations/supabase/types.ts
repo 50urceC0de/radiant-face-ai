@@ -21,6 +21,7 @@ export type Database = {
           created_at: string
           id: string
           role: string
+          user_token: string | null
         }
         Insert: {
           content: string
@@ -28,6 +29,7 @@ export type Database = {
           created_at?: string
           id?: string
           role: string
+          user_token?: string | null
         }
         Update: {
           content?: string
@@ -35,6 +37,7 @@ export type Database = {
           created_at?: string
           id?: string
           role?: string
+          user_token?: string | null
         }
         Relationships: [
           {
@@ -50,48 +53,43 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          user_token: string | null
         }
         Insert: {
           created_at?: string
           id?: string
+          user_token?: string | null
         }
         Update: {
           created_at?: string
           id?: string
+          user_token?: string | null
         }
         Relationships: []
       }
       face_descriptors: {
         Row: {
-          id: string
-          user_id: string
+          created_at: string
           encrypted_descriptor: string
-          registered_at: string
+          id: string
           updated_at: string
+          user_token: string
         }
         Insert: {
-          id?: string
-          user_id: string
+          created_at?: string
           encrypted_descriptor: string
-          registered_at?: string
+          id?: string
           updated_at?: string
+          user_token: string
         }
         Update: {
-          id?: string
-          user_id?: string
+          created_at?: string
           encrypted_descriptor?: string
-          registered_at?: string
+          id?: string
           updated_at?: string
+          user_token?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "face_descriptors_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: true
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
     }
     Views: {
