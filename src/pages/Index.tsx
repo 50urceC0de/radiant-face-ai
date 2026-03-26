@@ -445,7 +445,13 @@ const Index = () => {
             </div>
 
             {/* Chat content */}
-            <div className="flex-1 overflow-hidden">
+            <div className="flex-1 overflow-hidden relative">
+              {!verified && (
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-background/80 backdrop-blur-sm">
+                  <Lock className="w-8 h-8 text-muted-foreground mb-2" />
+                  <p className="text-sm text-muted-foreground font-medium">Verify your face to chat</p>
+                </div>
+              )}
               <ChatPanel
                 messages={messages}
                 onSendMessage={handleSendMessage}
