@@ -20,6 +20,7 @@ type ChatSize = 'half' | 'full' | 'closed';
 
 const Index = () => {
   const { verified, userToken } = useAuth();
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const { speak, stop, isSpeaking, mouthOpenness } = useSpeech();
