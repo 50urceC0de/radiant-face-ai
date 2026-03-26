@@ -7,13 +7,15 @@ import { useGestureDetection } from '../hooks/useGestureDetection';
 import { useCamera } from '../hooks/useCamera';
 import { useSwipeView } from '../hooks/useSwipeView';
 import { supabase } from '@/integrations/supabase/client';
-import { Bot, MessageSquare, User } from 'lucide-react';
+import { Bot, MessageSquare, Maximize2, Minimize2, X, GripHorizontal } from 'lucide-react';
 import { detectExpression, type Expression } from '@/lib/sentimentDetector';
 import { detectAnimation, IDLE_ANIMATION, NO_ANIMATION } from '@/lib/animationDetector';
 import { toast } from 'sonner';
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
-const IDLE_TIMEOUT_MS = 15_000; // 15 seconds of silence → idle animation
+const IDLE_TIMEOUT_MS = 15_000;
+
+type ChatSize = 'half' | 'full' | 'closed';
 
 const Index = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -28,24 +30,30 @@ const Index = () => {
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastActivityRef = useRef(Date.now());
 
-  // Reset idle timer on any activity
+  // Mobile chat overlay size state
+  const [chatSize, setChatSize] = useState<ChatSize>('half');
+  const [isChatVisible, setIsChatVisible] = useState(true);
+
+  // Drag-to-resize state
+  const dragStartYRef = useRef<number | null>(null);
+  const dragStartHeightRef = useRef<number>(50);
+  const [dragging, setDragging] = useState(false);
+  const [mobileHeight, setMobileHeight] = useState(50); // percentage
+
   const resetIdleTimer = useCallback(() => {
     lastActivityRef.current = Date.now();
     if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
     idleTimerRef.current = setTimeout(() => {
-      // Go to idle state
       setExpression('neutral');
       setAutoAnimation(IDLE_ANIMATION.url);
     }, IDLE_TIMEOUT_MS);
   }, []);
 
-  // Start idle timer on mount
   useEffect(() => {
     resetIdleTimer();
     return () => { if (idleTimerRef.current) clearTimeout(idleTimerRef.current); };
   }, [resetIdleTimer]);
 
-  // Apply gesture-detected animation
   useEffect(() => {
     if (lastGesture && lastGesture.animationUrl !== 'none') {
       setAutoAnimation(lastGesture.animationUrl);
@@ -53,7 +61,6 @@ const Index = () => {
     }
   }, [lastGesture, resetIdleTimer]);
 
-  // Periodically capture frames for gesture detection
   useEffect(() => {
     if (!camera.isActive) return;
     const interval = setInterval(() => {
@@ -65,7 +72,6 @@ const Index = () => {
 
   useEffect(() => {
     const initConversation = async () => {
-      // Try to load the most recent conversation with its messages
       const { data: existingConv } = await supabase
         .from('conversations')
         .select('id')
@@ -75,7 +81,6 @@ const Index = () => {
 
       if (existingConv) {
         setConversationId(existingConv.id);
-        // Load existing messages
         const { data: existingMessages } = await supabase
           .from('chat_messages')
           .select('*')
@@ -126,13 +131,11 @@ const Index = () => {
     saveMessage('user', text);
     setIsLoading(true);
 
-    // Detect animation from user message immediately
     const userAnim = detectAnimation(text);
     if (userAnim.url !== 'none') {
       setAutoAnimation(userAnim.url);
     }
 
-    // Build message history for AI context
     const aiMessages = [...messages, userMsg].map(m => ({
       role: m.role === 'user' ? 'user' as const : 'assistant' as const,
       content: m.content,
@@ -209,7 +212,6 @@ const Index = () => {
         }
       }
 
-      // Final flush
       if (textBuffer.trim()) {
         for (let raw of textBuffer.split('\n')) {
           if (!raw) continue;
@@ -233,28 +235,22 @@ const Index = () => {
         }
       }
 
-      // Process complete response
       if (assistantContent) {
         saveMessage('avatar', assistantContent);
         resetIdleTimer();
 
-        // Detect expression
         const detectedExpression = detectExpression(assistantContent);
         setExpression(detectedExpression);
 
-        // Detect animation from combined context (user msg + AI response)
         const combinedText = text + ' ' + assistantContent;
         const anim = detectAnimation(combinedText);
         setAutoAnimation(anim.url);
 
-        // Speak the response
         speak(assistantContent);
 
-        // Return to neutral after speech duration
         const duration = assistantContent.length * 80 + 2000;
         setTimeout(() => {
           setExpression('neutral');
-          // Don't reset animation here — idle timer handles that
         }, duration);
       }
     } catch (e) {
@@ -267,14 +263,79 @@ const Index = () => {
     }
   }, [messages, speak, saveMessage, resetIdleTimer]);
 
+  // ── Drag-to-resize handlers ──────────────────────────────────────
+  const handleDragStart = useCallback((clientY: number) => {
+    dragStartYRef.current = clientY;
+    dragStartHeightRef.current = mobileHeight;
+    setDragging(true);
+  }, [mobileHeight]);
+
+  const handleDragMove = useCallback((clientY: number) => {
+    if (dragStartYRef.current === null) return;
+    const deltaY = dragStartYRef.current - clientY; // drag up = increase height
+    const deltaPercent = (deltaY / window.innerHeight) * 100;
+    const newHeight = Math.min(95, Math.max(20, dragStartHeightRef.current + deltaPercent));
+    setMobileHeight(newHeight);
+    // Snap to named sizes for icon display
+    if (newHeight >= 90) setChatSize('full');
+    else if (newHeight <= 25) setChatSize('closed');
+    else setChatSize('half');
+  }, []);
+
+  const handleDragEnd = useCallback(() => {
+    dragStartYRef.current = null;
+    setDragging(false);
+    // Snap to nearest breakpoint
+    if (mobileHeight >= 75) {
+      setMobileHeight(95);
+      setChatSize('full');
+    } else if (mobileHeight <= 30) {
+      setIsChatVisible(false);
+      setMobileHeight(50);
+      setChatSize('half');
+    } else {
+      setMobileHeight(50);
+      setChatSize('half');
+    }
+  }, [mobileHeight]);
+
+  // Mouse events for non-touch devices
+  useEffect(() => {
+    if (!dragging) return;
+    const onMouseMove = (e: MouseEvent) => handleDragMove(e.clientY);
+    const onMouseUp = () => handleDragEnd();
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+    };
+  }, [dragging, handleDragMove, handleDragEnd]);
+
+  const toggleChatSize = () => {
+    if (chatSize === 'half') {
+      setChatSize('full');
+      setMobileHeight(95);
+    } else {
+      setChatSize('half');
+      setMobileHeight(50);
+    }
+  };
+
+  // ── Mobile chat overlay height style ────────────────────────────
+  const mobileOverlayStyle = isMobile && isChatVisible
+    ? { height: `${mobileHeight}%`, bottom: 0, top: 'auto' }
+    : {};
+
   return (
     <div
       className="h-screen w-screen flex flex-col md:flex-row overflow-hidden bg-background"
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
-      {/* Avatar Section - always full screen */}
+      {/* ── Avatar Section ─────────────────────────────────────── */}
       <div className="flex-1 relative flex flex-col min-h-0">
+        {/* Header */}
         <div className="absolute top-0 left-0 right-0 z-10 px-4 md:px-6 py-3 md:py-4 flex items-center justify-between">
           <div className="flex items-center gap-2 md:gap-3">
             <div className="w-8 h-8 md:w-9 md:h-9 rounded-xl bg-primary/10 flex items-center justify-center glow-primary">
@@ -287,6 +348,17 @@ const Index = () => {
               </p>
             </div>
           </div>
+
+          {/* Mobile: chat toggle button */}
+          {isMobile && (
+            <button
+              onClick={() => setIsChatVisible(v => !v)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-medium backdrop-blur-sm hover:bg-primary/20 transition-colors"
+            >
+              {isChatVisible ? <X className="w-3.5 h-3.5" /> : <MessageSquare className="w-3.5 h-3.5" />}
+              {isChatVisible ? 'Hide' : 'Chat'}
+            </button>
+          )}
         </div>
 
         <VideoPreview isActive={camera.isActive} onStop={camera.stopCamera} stream={camera.stream} error={camera.error} />
@@ -303,19 +375,88 @@ const Index = () => {
         <div className="absolute bottom-0 left-0 right-0 h-20 md:h-32 bg-gradient-to-t from-background to-transparent pointer-events-none" />
       </div>
 
-      {/* Chat Panel - overlay on mobile, side panel on desktop */}
-      <div className={`${isMobile ? 'absolute inset-0 z-20 bg-background/80 backdrop-blur-md' : 'md:w-[380px] border-l border-border/50 bg-card/30 backdrop-blur-sm'} flex flex-col`}>
-        <ChatPanel
-          messages={messages}
-          onSendMessage={handleSendMessage}
-          isSpeaking={isSpeaking}
-          onStopSpeaking={stop}
-          isLoading={isLoading}
-          isCameraActive={camera.isActive}
-          onToggleCamera={() => camera.isActive ? camera.stopCamera() : camera.startCamera()}
-        />
-      </div>
+      {/* ── Chat Panel ─────────────────────────────────────────── */}
+      {isMobile ? (
+        /* Mobile: bottom sheet overlay */
+        isChatVisible && (
+          <div
+            className="absolute left-0 right-0 z-20 flex flex-col rounded-t-2xl border-t border-white/10 bg-background/40 backdrop-blur-xl shadow-2xl"
+            style={{
+              ...mobileOverlayStyle,
+              transition: dragging ? 'none' : 'height 0.3s cubic-bezier(0.32, 0.72, 0, 1)',
+            }}
+          >
+            {/* Drag handle + toolbar */}
+            <div
+              className="flex-shrink-0 flex flex-col items-center pt-2 pb-1 cursor-row-resize select-none"
+              onMouseDown={(e) => handleDragStart(e.clientY)}
+              onTouchStart={(e) => { e.stopPropagation(); handleDragStart(e.touches[0].clientY); }}
+              onTouchMove={(e) => { e.stopPropagation(); handleDragMove(e.touches[0].clientY); }}
+              onTouchEnd={(e) => { e.stopPropagation(); handleDragEnd(); }}
+            >
+              {/* Visual pill handle */}
+              <div className="w-10 h-1 rounded-full bg-border/60 mb-2" />
 
+              {/* Toolbar row */}
+              <div className="w-full px-4 flex items-center justify-between">
+                <div className="flex items-center gap-1.5">
+                  <GripHorizontal className="w-3.5 h-3.5 text-muted-foreground/50" />
+                  <span className="text-[10px] text-muted-foreground font-mono uppercase tracking-wider">
+                    Chat
+                  </span>
+                </div>
+                <div className="flex items-center gap-1">
+                  {/* Resize toggle: half ↔ full */}
+                  <button
+                    onClick={toggleChatSize}
+                    className="p-1.5 rounded-lg hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors"
+                    title={chatSize === 'full' ? 'Half screen' : 'Full screen'}
+                  >
+                    {chatSize === 'full'
+                      ? <Minimize2 className="w-3.5 h-3.5" />
+                      : <Maximize2 className="w-3.5 h-3.5" />
+                    }
+                  </button>
+                  {/* Close */}
+                  <button
+                    onClick={() => setIsChatVisible(false)}
+                    className="p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+                    title="Close chat"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Chat content */}
+            <div className="flex-1 overflow-hidden">
+              <ChatPanel
+                messages={messages}
+                onSendMessage={handleSendMessage}
+                isSpeaking={isSpeaking}
+                onStopSpeaking={stop}
+                isLoading={isLoading}
+                isCameraActive={camera.isActive}
+                onToggleCamera={() => camera.isActive ? camera.stopCamera() : camera.startCamera()}
+              />
+            </div>
+          </div>
+        )
+      ) : (
+        /* Desktop: side panel (unchanged) */
+        <div className="md:w-[380px] border-l border-border/50 bg-card/30 backdrop-blur-sm flex flex-col">
+          <ChatPanel
+            messages={messages}
+            onSendMessage={handleSendMessage}
+            isSpeaking={isSpeaking}
+            onStopSpeaking={stop}
+            isLoading={isLoading}
+            isCameraActive={camera.isActive}
+            onToggleCamera={() => camera.isActive ? camera.stopCamera() : camera.startCamera()}
+          />
+        </div>
+      )}
     </div>
   );
 };
