@@ -61,38 +61,6 @@ export type Database = {
         }
         Relationships: []
       }
-      face_descriptors: {
-        Row: {
-          id: string
-          user_id: string
-          encrypted_descriptor: string
-          registered_at: string
-          updated_at: string
-        }
-        Insert: {
-          id?: string
-          user_id: string
-          encrypted_descriptor: string
-          registered_at?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          user_id?: string
-          encrypted_descriptor?: string
-          registered_at?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "face_descriptors_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: true
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
     }
     Views: {
       [_ in never]: never
