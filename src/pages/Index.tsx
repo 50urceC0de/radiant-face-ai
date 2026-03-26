@@ -19,7 +19,7 @@ const IDLE_TIMEOUT_MS = 15_000;
 type ChatSize = 'half' | 'full' | 'closed';
 
 const Index = () => {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const { verified, userToken } = useAuth();
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const { speak, stop, isSpeaking, mouthOpenness } = useSpeech();
