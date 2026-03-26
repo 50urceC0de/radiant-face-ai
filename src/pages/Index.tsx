@@ -466,7 +466,13 @@ const Index = () => {
         )
       ) : (
         /* Desktop: side panel (unchanged) */
-        <div className="md:w-[380px] border-l border-border/50 bg-card/30 backdrop-blur-sm flex flex-col">
+        <div className="md:w-[380px] border-l border-border/50 bg-card/30 backdrop-blur-sm flex flex-col relative">
+          {!verified && (
+            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-background/80 backdrop-blur-sm">
+              <Lock className="w-8 h-8 text-muted-foreground mb-2" />
+              <p className="text-sm text-muted-foreground font-medium">Verify your face to chat</p>
+            </div>
+          )}
           <ChatPanel
             messages={messages}
             onSendMessage={handleSendMessage}
