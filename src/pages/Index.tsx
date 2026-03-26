@@ -123,12 +123,14 @@ const Index = () => {
 
   const saveMessage = useCallback(async (role: 'user' | 'avatar', content: string) => {
     if (!conversationId) return;
-    await supabase.from('chat_messages').insert({
+    const insertData: any = {
       conversation_id: conversationId,
       role,
       content,
-    });
-  }, [conversationId]);
+    };
+    if (userToken) insertData.user_token = userToken;
+    await (supabase as any).from('chat_messages').insert(insertData);
+  }, [conversationId, userToken]);
 
   const handleSendMessage = useCallback(async (text: string) => {
     resetIdleTimer();
