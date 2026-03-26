@@ -73,13 +73,21 @@ const Index = () => {
   }, [camera.isActive, camera.captureFrame, analyzeFrame]);
 
   useEffect(() => {
+    if (!verified) return; // Don't load chat until verified
+    
     const initConversation = async () => {
-      const { data: existingConv } = await supabase
+      // Scope conversations by userToken if available
+      let query = supabase
         .from('conversations')
         .select('id')
         .order('created_at', { ascending: false })
-        .limit(1)
-        .single();
+        .limit(1);
+      
+      if (userToken) {
+        query = (query as any).eq('user_token', userToken);
+      }
+
+      const { data: existingConv } = await query.single();
 
       if (existingConv) {
         setConversationId(existingConv.id);
@@ -99,16 +107,19 @@ const Index = () => {
           setMessages(loaded);
         }
       } else {
-        const { data } = await supabase
+        const insertData: any = {};
+        if (userToken) insertData.user_token = userToken;
+        
+        const { data } = await (supabase as any)
           .from('conversations')
-          .insert({})
+          .insert(insertData)
           .select('id')
           .single();
         if (data) setConversationId(data.id);
       }
     };
     initConversation();
-  }, []);
+  }, [verified, userToken]);
 
   const saveMessage = useCallback(async (role: 'user' | 'avatar', content: string) => {
     if (!conversationId) return;
