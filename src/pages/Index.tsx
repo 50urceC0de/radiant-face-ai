@@ -7,10 +7,11 @@ import { useGestureDetection } from '../hooks/useGestureDetection';
 import { useCamera } from '../hooks/useCamera';
 import { useSwipeView } from '../hooks/useSwipeView';
 import { supabase } from '@/integrations/supabase/client';
-import { Bot, MessageSquare, Maximize2, Minimize2, X, GripHorizontal } from 'lucide-react';
+import { Bot, MessageSquare, Maximize2, Minimize2, X, GripHorizontal, Lock } from 'lucide-react';
 import { detectExpression, type Expression } from '@/lib/sentimentDetector';
 import { detectAnimation, IDLE_ANIMATION, NO_ANIMATION } from '@/lib/animationDetector';
 import { toast } from 'sonner';
+import { useAuth } from '@/App';
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
 const IDLE_TIMEOUT_MS = 15_000;
