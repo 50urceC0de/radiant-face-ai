@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, createContext, useContext } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -8,13 +8,14 @@ import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import { FaceAuthModal } from "./components/auth/Faceauthmodal";
 import { supabase } from "@/integrations/supabase/client";
-import { ScanFace, ShieldCheck } from "lucide-react";
+import { ScanFace } from "lucide-react";
+import { getUserToken } from "./hooks/Usefaceauth";
 
 const queryClient = new QueryClient();
 
-// How long a successful face-auth session lasts (ms)
-const SESSION_TTL_MS = 30 * 60 * 1000; // 30 minutes
-const SESSION_KEY    = "face_auth_verified_at";
+const SESSION_TTL_MS = 30 * 60 * 1000;
+const SESSION_KEY = "face_auth_verified_at";
+const SESSION_TOKEN_KEY = "face_auth_user_token";
 
 function isFaceSessionValid(): boolean {
   const raw = sessionStorage.getItem(SESSION_KEY);
@@ -22,49 +23,51 @@ function isFaceSessionValid(): boolean {
   return Date.now() - Number(raw) < SESSION_TTL_MS;
 }
 
-// ── Auth gate wrapper ────────────────────────────────────────────────────────
-function FaceAuthGate({ children }: { children: React.ReactNode }) {
-  // null = checking, true = has face enrolled, false = no face enrolled yet
-  const [hasEnrolled, setHasEnrolled] = useState<boolean | null>(null);
-  const [verified, setVerified]       = useState(false);
-  const [mode, setMode]               = useState<"register" | "authenticate">("authenticate");
-  const [showModal, setShowModal]     = useState(false);
-  const [userId, setUserId]           = useState<string | null>(null);
+// ── Auth Context ─────────────────────────────────────────────────────────────
+interface AuthContextType {
+  verified: boolean;
+  userToken: string | null;
+}
 
-  // On mount: check Supabase session + whether user has a face enrolled
+const AuthContext = createContext<AuthContextType>({ verified: false, userToken: null });
+export const useAuth = () => useContext(AuthContext);
+
+// ── Auth Gate ────────────────────────────────────────────────────────────────
+function FaceAuthGate({ children }: { children: React.ReactNode }) {
+  const [hasEnrolled, setHasEnrolled] = useState<boolean | null>(null);
+  const [verified, setVerified] = useState(false);
+  const [userToken, setUserToken] = useState<string | null>(null);
+  const [mode, setMode] = useState<"register" | "authenticate">("authenticate");
+  const [showModal, setShowModal] = useState(false);
+
   useEffect(() => {
     const init = async () => {
-      // If already verified this browser session, skip
+      // Check existing session
       if (isFaceSessionValid()) {
+        const token = sessionStorage.getItem(SESSION_TOKEN_KEY);
+        setUserToken(token);
         setVerified(true);
         return;
       }
 
-      const { data: { user } } = await supabase.auth.getUser();
+      // Check if this device has a registered face
+      const token = getUserToken();
+      if (token) {
+        // Check DB for enrolled face
+        const { data } = await (supabase as any)
+          .from("face_descriptors")
+          .select("id")
+          .eq("user_token", token)
+          .maybeSingle();
 
-      if (!user) {
-        // No Supabase session → just let them through (handle auth elsewhere)
-        // or redirect to a login page if you have one.
-        setVerified(true);
-        return;
-      }
-
-      setUserId(user.id);
-
-      // Check if face is enrolled
-      const db = supabase as any; // typed via types.ts face_descriptors entry
-      const { data } = await db
-        .from("face_descriptors")
-        .select("id")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      if (data) {
-        // Face enrolled → ask them to verify
-        setHasEnrolled(true);
-        setMode("authenticate");
+        if (data) {
+          setHasEnrolled(true);
+          setMode("authenticate");
+        } else {
+          setHasEnrolled(false);
+          setMode("register");
+        }
       } else {
-        // No face enrolled → offer registration
         setHasEnrolled(false);
         setMode("register");
       }
@@ -75,22 +78,22 @@ function FaceAuthGate({ children }: { children: React.ReactNode }) {
     init();
   }, []);
 
-  const handleSuccess = (ok: boolean) => {
+  const handleSuccess = (ok: boolean, token?: string) => {
     if (ok) {
+      const resolvedToken = token || getUserToken();
       sessionStorage.setItem(SESSION_KEY, String(Date.now()));
+      if (resolvedToken) sessionStorage.setItem(SESSION_TOKEN_KEY, resolvedToken);
+      setUserToken(resolvedToken);
       setVerified(true);
       setShowModal(false);
     }
   };
 
   const handleSkip = () => {
-    // Allow skipping registration (first-time users). 
-    // Remove this button if you want face auth to be mandatory.
     setVerified(true);
     setShowModal(false);
   };
 
-  // Still checking
   if (!verified && hasEnrolled === null && !showModal) {
     return (
       <div className="h-screen w-screen flex items-center justify-center bg-background">
@@ -105,24 +108,18 @@ function FaceAuthGate({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <>
-      {/* Blur the app content while modal is open */}
-      <div
-        className="contents"
-        style={showModal && !verified ? { filter: 'blur(8px)', pointerEvents: 'none', userSelect: 'none' } : undefined}
-      >
-        {children}
-      </div>
+    <AuthContext.Provider value={{ verified, userToken }}>
+      {/* Avatar always visible - no blur */}
+      {children}
 
       {showModal && !verified && (
         <div className="fixed inset-0 z-50">
           <FaceAuthModal
             mode={mode}
-            onSuccess={handleSuccess}
+            onSuccess={(ok) => handleSuccess(ok)}
             onClose={handleSkip}
           />
 
-          {/* Registration skip hint */}
           {mode === "register" && (
             <div className="absolute bottom-8 left-0 right-0 flex justify-center">
               <button
@@ -135,7 +132,7 @@ function FaceAuthGate({ children }: { children: React.ReactNode }) {
           )}
         </div>
       )}
-    </>
+    </AuthContext.Provider>
   );
 }
 
@@ -149,7 +146,6 @@ const App = () => (
         <FaceAuthGate>
           <Routes>
             <Route path="/" element={<Index />} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
         </FaceAuthGate>
