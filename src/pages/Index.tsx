@@ -364,8 +364,8 @@ const Index = () => {
             </div>
           </div>
 
-          {/* Mobile: chat toggle button */}
-          {isMobile && (
+          {/* Mobile: chat toggle button - only when verified */}
+          {isMobile && verified && (
             <button
               onClick={() => setIsChatVisible(v => !v)}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-medium backdrop-blur-sm hover:bg-primary/20 transition-colors"
