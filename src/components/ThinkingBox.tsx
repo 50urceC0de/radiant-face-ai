@@ -163,9 +163,9 @@ export const ThinkingBox = ({ isActive, query }: ThinkingBoxProps) => {
           {/* Browser-like top bar */}
           <div className="flex items-center gap-2 px-3 py-2 border-b border-border/30 bg-muted/30">
             <div className="flex items-center gap-1">
-              <div className="w-2 h-2 rounded-full bg-destructive/60" />
-              <div className="w-2 h-2 rounded-full bg-yellow-500/60" />
-              <div className="w-2 h-2 rounded-full bg-green-500/60" />
+            <div className="w-2 h-2 rounded-full bg-destructive/60" />
+              <div className="w-2 h-2 rounded-full bg-accent/60" />
+              <div className="w-2 h-2 rounded-full bg-primary/60" />
             </div>
 
             {/* URL bar */}
