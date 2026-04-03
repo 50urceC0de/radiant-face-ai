@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Send, Mic, MicOff, Volume2, VolumeX, Loader2, Camera, CameraOff } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSpeechRecognition } from '@/hooks/useSpeechRecognition';
+import { ThinkingBox } from './ThinkingBox';
 
 export interface ChatMessage {
   id: string;
