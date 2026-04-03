@@ -14,7 +14,7 @@ const serve = (await import("https://deno.land/std@0.168.0/http/server.ts")).ser
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
+    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
 const EDGE_TTS_WS =
@@ -167,7 +167,7 @@ serve(async (req: Request) => {
       pitch  ?? "-3%"
     );
 
-    return new Response(audio, {
+    return new Response(audio.buffer as ArrayBuffer, {
       status: 200,
       headers: {
         ...CORS,
