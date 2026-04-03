@@ -140,7 +140,7 @@ export const ThinkingBox = ({ isActive, query }: ThinkingBoxProps) => {
   if (!isActive) return null;
 
   const getStepIcon = (step: SearchStep) => {
-    if (step.status === 'complete') return <CheckCircle2 className="w-3 h-3 text-green-400" />;
+    if (step.status === 'complete') return <CheckCircle2 className="w-3 h-3 text-primary" />;
     switch (step.type) {
       case 'searching': return <Search className="w-3 h-3 text-primary animate-pulse" />;
       case 'visiting': return <Globe className="w-3 h-3 text-primary animate-spin" />;
