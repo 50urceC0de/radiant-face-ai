@@ -126,7 +126,7 @@ export default function VoiceDemo() {
 
         <button
           onClick={() => play(voice.id)}
-          disabled={isLoading || !browserSpeechSupported}
+          disabled={isLoading || !browserSpeechSupported || !voicesReady}
           className={`
             flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all shrink-0
             ${isPlaying ? 'bg-primary/20 text-primary border border-primary/30'
