@@ -3,7 +3,7 @@
  * Visit /voice-demo to access this page.
  */
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Play, Square, CheckCircle2, Loader2, Volume2, ArrowLeft, Pencil } from 'lucide-react';
 import {
