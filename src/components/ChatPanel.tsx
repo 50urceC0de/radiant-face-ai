@@ -129,7 +129,7 @@ export const ChatPanel = ({ messages, onSendMessage, isSpeaking, onStopSpeaking,
                     : 'glass text-foreground rounded-bl-md'
                 }`}
               >
-                {msg.content}
+                {renderMessageContent(msg.content)}
                 <div className={`text-[10px] mt-1.5 ${
                   msg.role === 'user' ? 'text-primary-foreground/60' : 'text-muted-foreground/60'
                 } font-mono`}>
