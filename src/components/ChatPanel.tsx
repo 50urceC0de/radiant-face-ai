@@ -3,6 +3,7 @@ import { Send, Mic, MicOff, Volume2, VolumeX, Camera, CameraOff } from 'lucide-r
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSpeechRecognition } from '@/hooks/useSpeechRecognition';
 import { ThinkingBox } from './ThinkingBox';
+import { YouTubeEmbed } from './YouTubeEmbed';
 
 export interface ChatMessage {
   id: string;
