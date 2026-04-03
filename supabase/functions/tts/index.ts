@@ -167,7 +167,7 @@ serve(async (req: Request) => {
       pitch  ?? "-3%"
     );
 
-    return new Response(audio, {
+    return new Response(audio.buffer as ArrayBuffer, {
       status: 200,
       headers: {
         ...CORS,
