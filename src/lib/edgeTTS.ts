@@ -1,27 +1,26 @@
 /**
  * edgeTTS.ts
  *
- * Shared Edge TTS WebSocket client.
- * Used by useSpeech (production) and VoiceDemo (picker).
+ * Shared voice utilities.
+ * Browser speech synthesis is the primary playback path because
+ * the server-side WebSocket TTS proxy is not reliable in this runtime.
  */
 
 export const VOICE_STORAGE_KEY = 'aria_tts_voice_id';
-export const DEFAULT_VOICE_ID  = 'sonia-natural';
+export const DEFAULT_VOICE_ID = 'sonia-natural';
 
-// ── Curated female voices (soft / melodious / natural) ───────────────────────
 export interface VoiceOption {
-  id:     string;   // Unique id (used for storage & keying)
-  name:   string;   // Edge TTS voice name
-  label:  string;   // Display name
-  accent: string;   // Short accent tag
-  style:  string;   // Character description
-  lang:   string;   // xml:lang for SSML
-  rate:   string;   // SSML prosody rate  e.g. '-5%'
-  pitch:  string;   // SSML prosody pitch e.g. '-3%'
+  id: string;
+  name: string;
+  label: string;
+  accent: string;
+  style: string;
+  lang: string;
+  rate: string;
+  pitch: string;
 }
 
 export const VOICE_OPTIONS: VoiceOption[] = [
-  // ── Sonia UK variants ─────────────────────────────────────────────────────
   {
     id: 'sonia-natural',
     name: 'en-GB-SoniaNeural',
@@ -62,7 +61,6 @@ export const VOICE_OPTIONS: VoiceOption[] = [
     style: 'Upbeat & energetic with a bright higher pitch',
     lang: 'en-GB', rate: '0%', pitch: '+10%',
   },
-  // ── Other female voices ───────────────────────────────────────────────────
   {
     id: 'libby',
     name: 'en-GB-LibbyNeural',
@@ -114,7 +112,11 @@ export const VOICE_OPTIONS: VoiceOption[] = [
 ];
 
 export function getSelectedVoice(): VoiceOption {
-  const saved = localStorage.getItem(VOICE_STORAGE_KEY);
+  if (typeof window === 'undefined') {
+    return VOICE_OPTIONS.find(v => v.id === DEFAULT_VOICE_ID)!;
+  }
+
+  const saved = window.localStorage.getItem(VOICE_STORAGE_KEY);
   return (
     VOICE_OPTIONS.find(v => v.id === saved) ??
     VOICE_OPTIONS.find(v => v.id === DEFAULT_VOICE_ID)!
@@ -122,16 +124,99 @@ export function getSelectedVoice(): VoiceOption {
 }
 
 export function saveSelectedVoice(id: string): void {
-  localStorage.setItem(VOICE_STORAGE_KEY, id);
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(VOICE_STORAGE_KEY, id);
 }
 
-// ── Core fetch — calls the Supabase TTS proxy (avoids browser WebSocket origin block) ──
-const TTS_FUNCTION_URL =
-  `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/tts`;
+export function isBrowserSpeechSupported(): boolean {
+  return typeof window !== 'undefined' &&
+    'speechSynthesis' in window &&
+    'SpeechSynthesisUtterance' in window;
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function ssmlPercentToNumber(value: string | undefined, base: number): number {
+  const parsed = Number((value ?? '0%').replace('%', ''));
+  return Number.isFinite(parsed) ? base + parsed / 100 : base;
+}
+
+function toSpeechRate(rate: string | undefined): number {
+  return clamp(ssmlPercentToNumber(rate, 1), 0.1, 10);
+}
+
+function toSpeechPitch(pitch: string | undefined): number {
+  return clamp(ssmlPercentToNumber(pitch, 1), 0, 2);
+}
+
+export function getBrowserSpeechVoice(voice: VoiceOption): SpeechSynthesisVoice | null {
+  if (!isBrowserSpeechSupported()) return null;
+
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices.length) return null;
+
+  const labelRoot = voice.label.split('·')[0].trim().toLowerCase();
+
+  return (
+    voices.find(v => v.name.toLowerCase() === voice.name.toLowerCase()) ??
+    voices.find(v => v.name.toLowerCase().includes(labelRoot)) ??
+    voices.find(v => v.lang.toLowerCase() === voice.lang.toLowerCase()) ??
+    voices.find(v => v.lang.toLowerCase().startsWith(voice.lang.slice(0, 2).toLowerCase())) ??
+    voices[0] ??
+    null
+  );
+}
+
+interface BrowserTTSOptions {
+  text: string;
+  voice: VoiceOption;
+  onStart?: () => void;
+  onEnd?: () => void;
+  onError?: () => void;
+}
+
+export function speakWithBrowserTTS({
+  text,
+  voice,
+  onStart,
+  onEnd,
+  onError,
+}: BrowserTTSOptions): SpeechSynthesisUtterance | null {
+  if (!isBrowserSpeechSupported()) return null;
+
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.getVoices();
+
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = voice.lang;
+  utterance.rate = toSpeechRate(voice.rate);
+  utterance.pitch = toSpeechPitch(voice.pitch);
+
+  const matchedVoice = getBrowserSpeechVoice(voice);
+  if (matchedVoice) {
+    utterance.voice = matchedVoice;
+  }
+
+  utterance.onstart = () => onStart?.();
+  utterance.onend = () => onEnd?.();
+  utterance.onerror = () => onError?.();
+
+  window.speechSynthesis.speak(utterance);
+  return utterance;
+}
+
+export function stopBrowserTTS(): void {
+  if (!isBrowserSpeechSupported()) return;
+  window.speechSynthesis.cancel();
+}
+
+const TTS_FUNCTION_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/tts`;
 
 export async function fetchEdgeTTS(
-  text:   string,
-  voice:  VoiceOption,
+  text: string,
+  voice: VoiceOption,
   signal: AbortSignal,
 ): Promise<ArrayBuffer> {
   const resp = await fetch(TTS_FUNCTION_URL, {
@@ -144,8 +229,8 @@ export async function fetchEdgeTTS(
     body: JSON.stringify({
       text,
       voice: voice.name,
-      lang:  voice.lang,
-      rate:  voice.rate  ?? '-5%',
+      lang: voice.lang,
+      rate: voice.rate ?? '-5%',
       pitch: voice.pitch ?? '-3%',
     }),
   });
