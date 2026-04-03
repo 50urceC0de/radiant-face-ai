@@ -74,6 +74,29 @@ export const ChatPanel = ({ messages, onSendMessage, isSpeaking, onStopSpeaking,
     }
   };
 
+  const YOUTUBE_TAG_REGEX = /\[YOUTUBE:(.+?)\]/g;
+
+  const renderMessageContent = (content: string) => {
+    const parts: React.ReactNode[] = [];
+    let lastIndex = 0;
+    let match: RegExpExecArray | null;
+    const regex = new RegExp(YOUTUBE_TAG_REGEX);
+
+    while ((match = regex.exec(content)) !== null) {
+      if (match.index > lastIndex) {
+        parts.push(<span key={lastIndex}>{content.slice(lastIndex, match.index)}</span>);
+      }
+      parts.push(<YouTubeEmbed key={match.index} query={match[1].trim()} />);
+      lastIndex = regex.lastIndex;
+    }
+
+    if (lastIndex < content.length) {
+      parts.push(<span key={lastIndex}>{content.slice(lastIndex)}</span>);
+    }
+
+    return parts.length > 0 ? parts : content;
+  };
+
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
