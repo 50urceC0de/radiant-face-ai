@@ -31,7 +31,20 @@ export default function VoiceDemo() {
   const [selected, setSelected] = useState<string>(getSelectedVoice().id);
   const [demoText, setDemoText] = useState(DEFAULT_DEMO_TEXT);
   const [editMode, setEditMode] = useState(false);
+  const [voicesReady, setVoicesReady] = useState(false);
   const browserSpeechSupported = isBrowserSpeechSupported();
+
+  // Warm up browser voices (Chrome loads them async)
+  useEffect(() => {
+    if (!browserSpeechSupported) return;
+    const voices = window.speechSynthesis.getVoices();
+    if (voices.length > 0) { setVoicesReady(true); return; }
+    const handler = () => {
+      setVoicesReady(window.speechSynthesis.getVoices().length > 0);
+    };
+    window.speechSynthesis.addEventListener('voiceschanged', handler);
+    return () => window.speechSynthesis.removeEventListener('voiceschanged', handler);
+  }, [browserSpeechSupported]);
 
   const resetPlaybackState = useCallback(() => {
     setPlayingId(null);
