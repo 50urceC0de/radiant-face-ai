@@ -65,7 +65,7 @@ export const FaceAuthModal = ({ mode, onSuccess, onClose }: FaceAuthModalProps) 
   // Fire on success
   useEffect(() => {
     if (state.status === 'success') {
-      const timer = setTimeout(() => onSuccess(state.verified), 1200);
+      const timer = setTimeout(() => onSuccess(state.verified), 600);
       return () => clearTimeout(timer);
     }
   }, [state.status, state.verified, onSuccess]);

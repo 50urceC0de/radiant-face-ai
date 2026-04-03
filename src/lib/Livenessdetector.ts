@@ -13,10 +13,10 @@
 import * as faceapi from 'face-api.js';
 
 // ── Tunables ─────────────────────────────────────────────────────────────────
-const EAR_BLINK_THRESHOLD = 0.22;   // below → eye closed
-const NOD_DELTA_PX        = 8;      // nose Y movement in normalised coords × 100
-const CHALLENGE_TIMEOUT_MS = 7_000; // total window per challenge
-const STABLE_FRAMES        = 3;     // consecutive frames to confirm each event
+const EAR_BLINK_THRESHOLD  = 0.27;  // below → eye closed (raised for webcam tolerance)
+const NOD_DELTA_PX         = 8;     // nose Y movement in normalised coords × 100
+const CHALLENGE_TIMEOUT_MS = 15_000; // total window per challenge
+const STABLE_FRAMES        = 2;     // consecutive frames to confirm each event
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -100,7 +100,7 @@ export class LivenessDetector {
 
     const detection = await faceapi
       .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
-      .withFaceLandmarks();
+      .withFaceLandmarks(true); // use tiny landmark model (faceLandmark68TinyNet)
 
     if (!detection) return;
 

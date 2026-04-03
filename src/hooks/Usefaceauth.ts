@@ -15,7 +15,7 @@ import { encryptDescriptor, decryptDescriptor } from '../lib/Faceencryption';
 import { LivenessDetector, LivenessState } from '../lib/Livenessdetector';
 
 // ── Constants ────────────────────────────────────────────────────────────────
-const MODELS_URL       = '/models';
+const MODELS_URL       = '/face-models';
 const MATCH_THRESHOLD  = 0.45;
 const CAPTURE_ATTEMPTS = 5;
 const USER_TOKEN_KEY   = 'aria_user_token';
