@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
-import { Send, Mic, MicOff, Volume2, VolumeX, Loader2, Camera, CameraOff } from 'lucide-react';
+import { Send, Mic, MicOff, Volume2, VolumeX, Camera, CameraOff } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSpeechRecognition } from '@/hooks/useSpeechRecognition';
+import { ThinkingBox } from './ThinkingBox';
 
 export interface ChatMessage {
   id: string;
@@ -139,13 +140,11 @@ export const ChatPanel = ({ messages, onSendMessage, isSpeaking, onStopSpeaking,
         </AnimatePresence>
       </div>
 
-      {/* Loading indicator */}
-      {isLoading && (
-        <div className="px-4 py-2 flex items-center gap-2 text-xs text-muted-foreground">
-          <Loader2 className="w-3 h-3 animate-spin" />
-          ARIA is thinking...
-        </div>
-      )}
+      {/* Thinking box - shows animated search simulation */}
+      <ThinkingBox
+        isActive={!!isLoading}
+        query={messages.filter(m => m.role === 'user').pop()?.content}
+      />
 
       {/* Input */}
       <div className="px-4 py-3 border-t border-border/50">
