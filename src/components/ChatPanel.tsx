@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
-import { Send, Mic, MicOff, Volume2, VolumeX, Loader2, Camera, CameraOff } from 'lucide-react';
+import { Send, Mic, MicOff, Volume2, VolumeX, Camera, CameraOff } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSpeechRecognition } from '@/hooks/useSpeechRecognition';
+import { ThinkingBox } from './ThinkingBox';
+import { YouTubeEmbed } from './YouTubeEmbed';
 
 export interface ChatMessage {
   id: string;
@@ -72,6 +74,29 @@ export const ChatPanel = ({ messages, onSendMessage, isSpeaking, onStopSpeaking,
     }
   };
 
+  const YOUTUBE_TAG_REGEX = /\[YOUTUBE:(.+?)\]/g;
+
+  const renderMessageContent = (content: string) => {
+    const parts: React.ReactNode[] = [];
+    let lastIndex = 0;
+    let match: RegExpExecArray | null;
+    const regex = new RegExp(YOUTUBE_TAG_REGEX);
+
+    while ((match = regex.exec(content)) !== null) {
+      if (match.index > lastIndex) {
+        parts.push(<span key={lastIndex}>{content.slice(lastIndex, match.index)}</span>);
+      }
+      parts.push(<YouTubeEmbed key={match.index} query={match[1].trim()} />);
+      lastIndex = regex.lastIndex;
+    }
+
+    if (lastIndex < content.length) {
+      parts.push(<span key={lastIndex}>{content.slice(lastIndex)}</span>);
+    }
+
+    return parts.length > 0 ? parts : content;
+  };
+
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
@@ -127,7 +152,7 @@ export const ChatPanel = ({ messages, onSendMessage, isSpeaking, onStopSpeaking,
                     : 'glass text-foreground rounded-bl-md'
                 }`}
               >
-                {msg.content}
+                {renderMessageContent(msg.content)}
                 <div className={`text-[10px] mt-1.5 ${
                   msg.role === 'user' ? 'text-primary-foreground/60' : 'text-muted-foreground/60'
                 } font-mono`}>
@@ -139,13 +164,11 @@ export const ChatPanel = ({ messages, onSendMessage, isSpeaking, onStopSpeaking,
         </AnimatePresence>
       </div>
 
-      {/* Loading indicator */}
-      {isLoading && (
-        <div className="px-4 py-2 flex items-center gap-2 text-xs text-muted-foreground">
-          <Loader2 className="w-3 h-3 animate-spin" />
-          ARIA is thinking...
-        </div>
-      )}
+      {/* Thinking box - shows animated search simulation */}
+      <ThinkingBox
+        isActive={!!isLoading}
+        query={messages.filter(m => m.role === 'user').pop()?.content}
+      />
 
       {/* Input */}
       <div className="px-4 py-3 border-t border-border/50">

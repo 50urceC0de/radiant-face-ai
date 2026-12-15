@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AvatarScene } from '../components/AvatarScene';
 import { ChatPanel, ChatMessage } from '../components/ChatPanel';
 import { VideoPreview } from '../components/VideoPreview';
@@ -7,7 +8,7 @@ import { useGestureDetection } from '../hooks/useGestureDetection';
 import { useCamera } from '../hooks/useCamera';
 import { useSwipeView } from '../hooks/useSwipeView';
 import { supabase } from '@/integrations/supabase/client';
-import { Bot, MessageSquare, Maximize2, Minimize2, X, GripHorizontal, Lock } from 'lucide-react';
+import { Bot, MessageSquare, Maximize2, Minimize2, X, GripHorizontal, Lock, Volume2 } from 'lucide-react';
 import { detectExpression, type Expression } from '@/lib/sentimentDetector';
 import { detectAnimation, IDLE_ANIMATION, NO_ANIMATION } from '@/lib/animationDetector';
 import { toast } from 'sonner';
@@ -20,6 +21,7 @@ type ChatSize = 'half' | 'full' | 'closed';
 
 const Index = () => {
   const { verified, userToken } = useAuth();
+  const navigate = useNavigate();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -344,7 +346,7 @@ const Index = () => {
 
   return (
     <div
-      className="h-screen w-screen flex flex-col md:flex-row overflow-hidden bg-background"
+      className="relative h-screen w-screen flex flex-col md:flex-row overflow-hidden bg-background"
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
     >
@@ -372,6 +374,18 @@ const Index = () => {
             >
               {isChatVisible ? <X className="w-3.5 h-3.5" /> : <MessageSquare className="w-3.5 h-3.5" />}
               {isChatVisible ? 'Hide' : 'Chat'}
+            </button>
+          )}
+
+          {/* Desktop: voice picker link */}
+          {!isMobile && (
+            <button
+              onClick={() => navigate('/voice-demo')}
+              title="Change voice"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-muted/40 border border-border/30 text-muted-foreground text-xs hover:text-primary hover:border-primary/30 hover:bg-primary/5 transition-all"
+            >
+              <Volume2 className="w-3.5 h-3.5" />
+              Voice
             </button>
           )}
         </div>
@@ -438,7 +452,7 @@ const Index = () => {
             </div>
           )
         ) : (
-          <div className="md:w-[380px] border-l border-border/50 bg-card/30 backdrop-blur-sm flex flex-col">
+          <div className="md:w-[380px] border-l border-border/50 bg-card/90 backdrop-blur-sm flex flex-col">
             <ChatPanel
               messages={messages}
               onSendMessage={handleSendMessage}
